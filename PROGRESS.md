@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** write "What I learned" in the README in my own words.
+**Next session starts at:** Phase 6, once the n8n Daily Scout saves its jobs here too.
 
 - [x] **Phase 1: Backend.** SQLite storage, import from a folder, small API
 - [x] **Phase 2: Page.** Stages, filters, details, notes, follow-ups, alumni message, CSV download
@@ -8,7 +8,8 @@
 - [x] **Phase 4: Spreadsheet app.** Excel-style sheets with editable cells, an Excel export and a desktop icon
 - [x] **Phase 5: Project highlights.** Jobs my current project was planned from are green and listed first
 - [ ] **Phase 6: Daily feed.** n8n saves each morning's leads to the inbox folder
-- [ ] **Write "What I learned"** in the README
+- [x] **"What I learned"** checked and published
+- [x] **My own background and icon**, kept in the private data folder
 
 ## Ideas for later
 

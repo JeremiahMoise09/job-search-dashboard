@@ -1,6 +1,6 @@
 # Job Search Dashboard
 
-A spreadsheet-style app for every job and internship lead, from "found it" to "got an offer". It runs on my own PC and my data never leaves it.
+An app that works like a spreadsheet and keeps every job and internship I find in one place, from the day I find it to an offer. It runs on my own PC and my data stays there.
 
 ![The dashboard with sample jobs](screenshots/01-dashboard.png)
 
@@ -8,15 +8,15 @@ A spreadsheet-style app for every job and internship lead, from "found it" to "g
 
 ## The problem
 
-My n8n workflows email me job leads every morning. Emails are easy to lose, and they don't show what I already applied to or who I need to follow up with.
+I have n8n workflows that email me jobs every morning. The emails pile up, and they don't show me what I already applied to or who I need to follow up with.
 
 ## What it does
 
-- **Collects leads by itself.** n8n saves each morning's jobs to a folder, and the dashboard picks them up.
+- **Collects leads by itself.** n8n, which is the tool that runs my job searches, saves the jobs to a folder and the dashboard picks them up.
 - **Removes repeats.** The same job from two websites shows up once.
 - **Works like a spreadsheet.** Sheets for jobs, internships and my applications. I can type in cells, sort, filter, resize columns and undo.
 - **Opens in Excel.** One button makes a real .xlsx file with filters, links, dates and a summary sheet. It is a copy, so changes made in Excel don't come back to the app.
-- **Highlights jobs for my current project.** My portfolio projects are planned from real postings. Those jobs turn green and move to the top, with how far along the project is, so I know what to apply to when it is ready.
+- **Highlights jobs for my current project.** I plan my portfolio projects from real job postings. Those jobs turn green and go to the top with how far along the project is, that way I know what to apply to when it's done.
 - **Tracks each status.** New, To apply, Applied, Interview, Offer and Closed.
 - **Reminds me to follow up.** Marking a job as applied sets a follow-up for one week later.
 - **Flags graduation dates.** Internships that need a later graduation date are hidden until I ask for them.
@@ -84,7 +84,13 @@ Any tool can add leads by saving a file like this in the inbox folder:
 
 ## What I learned
 
-_Coming soon._
+The first version of this worked, but it wasn't how I pictured it. I wanted something that opens in order like Excel, so I had it changed into a spreadsheet with its own icon on my desktop. Next time I would decide how I want to use an app before building it.
+
+I also learned that the same job gets posted in a lot of places. The company name isn't always written the same way either, so the app compares the company, job title and city to find the repeats.
+
+In addition, the fine print matters. I graduate in spring 2027, and some summer 2027 internships only take students who graduate later. I can't use those, so the app hides them unless I ask to see them.
+
+Also, an AI step can stop working when the credits run out. It happened to me while testing, so the internship workflow still sends my jobs without the AI.
 
 ## How it was made
 
