@@ -16,6 +16,7 @@ My n8n workflows email me job leads every morning. Emails are easy to lose, and 
 - **Removes repeats.** The same job from two websites shows up once.
 - **Works like a spreadsheet.** Sheets for jobs, internships and my applications. I can type in cells, sort, filter, resize columns and undo.
 - **Opens in Excel.** One button makes a real .xlsx file with filters, links, dates and a summary sheet. It is a copy, so changes made in Excel don't come back to the app.
+- **Highlights jobs for my current project.** My portfolio projects are planned from real postings. Those jobs turn green and move to the top, with how far along the project is, so I know what to apply to when it is ready.
 - **Tracks each status.** New, To apply, Applied, Interview, Offer and Closed.
 - **Reminds me to follow up.** Marking a job as applied sets a follow-up for one week later.
 - **Flags graduation dates.** Internships that need a later graduation date are hidden until I ask for them.
@@ -35,6 +36,7 @@ n8n workflows  ->  JSON files in a folder  ->  Node.js server  ->  SQLite  ->  w
 | `server.js` | Starts everything |
 | `src/leads.js` | Cleans each lead and spots repeats |
 | `src/inbox.js` | Imports the files from n8n |
+| `src/projects.js` | Finds which jobs each portfolio project was planned from |
 | `src/store.js` | Reads and writes the SQLite database |
 | `src/xlsx.js` | Builds the Excel file |
 | `src/http.js` | The API and web server |
@@ -62,7 +64,7 @@ cd job-search-dashboard
 node server.js --demo     # made-up jobs, nothing is saved
 ```
 
-Then open <http://localhost:4170>. To use it for real, run `node server.js`. On Windows, `start-dashboard.cmd` opens it in its own window, and `scripts/add-desktop-shortcut.ps1` adds a desktop icon. To change the folder it reads from, copy `.env.example` to `.env`.
+Then open <http://localhost:4170>. To use it for real, run `node server.js`. On Windows, `start-dashboard.cmd` opens it in its own window, and `scripts/add-desktop-shortcut.ps1` adds a desktop icon. To change the folders it reads from, copy `.env.example` to `.env`.
 
 Run the tests with `npm test`.
 

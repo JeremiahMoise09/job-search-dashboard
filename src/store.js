@@ -55,12 +55,20 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
     catch (error) { db.exec('ROLLBACK'); throw error; }
   };
 
-  // Adds a lead unless it is already here. Never touches my status or notes.
+  const improve = db.prepare(`UPDATE leads SET fit = CASE WHEN fit = '' THEN ? ELSE fit END, why = CASE WHEN why = '' THEN ? ELSE why END,
+    grad_status = CASE WHEN ? <> '' THEN ? ELSE grad_status END, grad_note = CASE WHEN ? <> '' THEN ? ELSE grad_note END WHERE id = ?`);
+
+  // Adds a lead. If it is already here, only fills in a missing fit or reason and any newly found
+  // graduation rule. Never touches my status, notes or anything I can type in.
   const add = (raw, defaults = {}) => {
     const lead = normalizeLead(raw, { found: today(), ...defaults });
     const key = leadKey(lead);
     const existing = byKey.get(key) ?? byUrl.get(lead.url);
-    if (existing) return { id: existing.id, added: false };
+    if (existing) {
+      const { fit, why, grad_status: grad, grad_note: note } = lead;
+      improve.run(fit, why, grad, grad, grad, note, existing.id);
+      return { id: existing.id, added: false };
+    }
     const { lastInsertRowid } = insert.run(key, new Date().toISOString(), ...LEAD_FIELDS.map(f => lead[f] ?? ''));
     return { id: Number(lastInsertRowid), added: true };
   };

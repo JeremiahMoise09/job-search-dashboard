@@ -24,6 +24,7 @@ export const COLUMNS = {
   follow_up_on: { name: 'Follow up', width: 116, type: 'date', edit: true },
   notes: { name: 'My notes', width: 240, edit: true },
   deadline: { name: 'Deadline', width: 150, edit: true },
+  project: { name: 'My project', width: 210, type: 'choice' },
   field: { name: 'Field', width: 170, type: 'choice' },
   size: { name: 'Company size', width: 160, type: 'choice', order: SIZES },
   area: { name: 'Area', width: 120, type: 'choice', order: AREAS },
@@ -35,20 +36,22 @@ export const COLUMNS = {
 const score = l => (l.grad_status === 'conflict' ? 1000 : 0) + AREAS.indexOf(l.area) * 10
   + (l.fit === 'strong' || l.grad_status === 'ok' ? 0 : l.fit === 'stretch' ? 2 : 1);
 export const bestFirst = (a, b) => score(a) - score(b) || b.found.localeCompare(a.found) || a.id - b.id;
+// Jobs tied to the project I'm building come first on the Jobs sheet.
+const projectFirst = (a, b) => Boolean(b.project) - Boolean(a.project) || bestFirst(a, b);
 const followUpFirst = (a, b) => (a.follow_up_on || '9999').localeCompare(b.follow_up_on || '9999') || bestFirst(a, b);
 
 export const SHEETS = [
   {
-    id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: bestFirst,
-    columns: ['status', 'title', 'company', 'location', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found'],
+    id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: projectFirst,
+    columns: ['status', 'title', 'company', 'location', 'project', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found'],
   },
   {
     id: 'internships', name: 'Internships', has: l => l.kind === 'internship', order: bestFirst,
-    columns: ['status', 'title', 'company', 'location', 'grad_status', 'deadline', 'field', 'url', 'applied_on', 'follow_up_on', 'notes', 'size', 'area', 'posted', 'found'],
+    columns: ['status', 'title', 'company', 'location', 'fit', 'grad_status', 'deadline', 'field', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'project', 'size', 'area', 'posted', 'found'],
   },
   {
     id: 'mine', name: 'My applications', has: l => !['new', 'closed'].includes(l.status), order: followUpFirst,
-    columns: ['status', 'title', 'company', 'kind', 'applied_on', 'follow_up_on', 'notes', 'url', 'location', 'pay', 'deadline'],
+    columns: ['status', 'title', 'company', 'project', 'kind', 'applied_on', 'follow_up_on', 'notes', 'url', 'location', 'pay', 'deadline'],
   },
 ];
 

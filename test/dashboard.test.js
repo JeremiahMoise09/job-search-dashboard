@@ -50,6 +50,15 @@ test('importing again keeps my stage and notes', () => {
   assert.equal(s.get(id).notes, 'Call Monday');
 });
 
+test('importing again adds a fit and a newly found graduation rule', () => {
+  const s = store();
+  const { id } = s.add({ ...job, kind: 'internship', gradNote: 'No rule found' });
+  s.add({ ...job, match: 'strong', gradStatus: 'conflict', gradNote: 'Graduate after December 2027' });
+  s.add({ ...job, match: 'stretch', gradNote: 'No rule found' });
+  const lead = s.get(id);
+  assert.deepEqual([lead.fit, lead.grad_status, lead.grad_note], ['strong', 'conflict', 'Graduate after December 2027']);
+});
+
 test('applying sets the date and a follow-up one week later, across a month end', () => {
   const s = store();
   const { id } = s.add(job);

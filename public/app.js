@@ -197,7 +197,7 @@ function buildRow(row) {
     if (c < PINNED) cell.style.left = `var(--left-${c})`;
     return cell;
   });
-  return el('tr', { 'data-row': row, 'data-status': lead.status, 'data-current': String(row === at.row) },
+  return el('tr', { 'data-row': row, 'data-status': lead.status, 'data-project': lead.project_state, 'data-current': String(row === at.row) },
     el('th', { className: 'num', scope: 'row' }, row + 1), cells);
 }
 const cellAt = (row, col) => $('body').children[row]?.children[col + 1];
@@ -229,6 +229,9 @@ function renderFooter() {
     'aria-current': String(s === sheet), onclick: () => openSheet(s),
   }, `${s.name} (${leads.filter(s.has).length})`)));
   const due = leads.filter(isDue).length;
+  const linked = leads.filter(l => l.project && l.status !== 'closed').length;
+  $('project-count').hidden = !linked;
+  $('project-count').textContent = `${plural(linked, 'job')} for my project`;
   $('due').hidden = !due;
   $('due').textContent = `${plural(due, 'follow-up')} due`;
 }
@@ -379,6 +382,7 @@ function renderDetail() {
     el('div', { className: 'actions end' }, el('button', { onclick: () => showDetail(false) }, 'Close details')),
     el('div', {}, el('h2', {}, l.title), el('p', {}, [l.company, l.location].filter(Boolean).join(' · '))),
     l.url && el('div', {}, outside('link', l.url, 'Open posting')),
+    l.project && el('div', { className: 'project-box' }, el('h3', {}, `Use my project: ${l.project}`), el('p', {}, l.project_progress)),
     l.grad_status === 'conflict' && el('div', { className: 'warn-box' }, el('h3', {}, 'Needs a later graduation date'), el('p', {}, l.grad_note)),
     block('Why it fits', l.why),
     block('What they ask for', l.requirements || (l.kind === 'job' && 'Not listed. Check the posting before applying.')),
@@ -426,6 +430,7 @@ async function load(announce) {
 $('undo').onclick = undo;
 $('refresh').onclick = () => load(true);
 $('toggle-detail').onclick = () => showDetail($('detail').hidden);
+$('project-count').onclick = () => openSheet(SHEETS[0]); // highlighted jobs are at the top
 $('due').onclick = () => openSheet(SHEETS.find(s => s.id === 'mine'));
 $('excel').onclick = async () => {
   $('excel').disabled = true;

@@ -52,6 +52,7 @@ function listSheet(sheet, leads) {
       + `<sheetData><row r="1" ht="20" customHeight="1">${header}</row>${rows.join('')}</sheetData>`
       + `<autoFilter ref="A1:${end}${last}"/>`
       + (rows.length ? `<conditionalFormatting sqref="A2:A${last}">${colors}</conditionalFormatting>`
+        + `<conditionalFormatting sqref="B2:${end}${last}"><cfRule type="expression" dxfId="5" priority="9"><formula>LEN($${letter(sheet.columns.indexOf('project'))}2)&gt;0</formula></cfRule></conditionalFormatting>`
         + `<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A${last}"><formula1>"${Object.values(STAGES).join(',')}"</formula1></dataValidation></dataValidations>` : '')
       + (links.length ? `<hyperlinks>${links.map((l, i) => `<hyperlink ref="${l.ref}" r:id="rId${i + 1}"/>`).join('')}</hyperlinks>` : '')
       + '</worksheet>',
@@ -82,8 +83,8 @@ const STYLES = `${HEAD}<styleSheet xmlns="${MAIN}">`
   + '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs>'
   + '<cellXfs count="5"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
   + '<xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf fontId="2" applyFont="1"/><xf fontId="3" applyFont="1"/></cellXfs>'
-  + `<dxfs count="${Object.keys(STAGE_COLORS).length}">${Object.values(STAGE_COLORS).map(([fill, text]) =>
-    `<dxf><font><color rgb="${text}"/></font><fill><patternFill><bgColor rgb="${fill}"/></patternFill></fill></dxf>`).join('')}</dxfs></styleSheet>`;
+  + `<dxfs count="${Object.keys(STAGE_COLORS).length + 1}">${Object.values(STAGE_COLORS).map(([fill, text]) =>
+    `<dxf><font><color rgb="${text}"/></font><fill><patternFill><bgColor rgb="${fill}"/></patternFill></fill></dxf>`).join('')}<dxf><fill><patternFill><bgColor rgb="FFD3F0E2"/></patternFill></fill></dxf></dxfs></styleSheet>`;
 
 const relations = items => `${HEAD}<Relationships xmlns="${PACKAGE_REL}">${items.map(([type, target, external], i) =>
   `<Relationship Id="rId${i + 1}" Type="${REL}/${type}" Target="${xml(target)}"${external ? ' TargetMode="External"' : ''}/>`).join('')}</Relationships>`;

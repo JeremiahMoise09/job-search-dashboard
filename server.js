@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { localDate, openStore } from './src/store.js';
+import { readProjects } from './src/projects.js';
 import { createApp } from './src/http.js';
 
 const here = name => fileURLToPath(new URL(name, import.meta.url));
@@ -30,7 +31,12 @@ function openWorkbook(content) {
   return name;
 }
 
-const app = createApp({ store, inbox, demo, openWorkbook });
+// Read fresh every time, so the highlights follow my plans and PROGRESS.md files.
+const plans = demo ? here('sample/plans') : process.env.PLANS_DIR;
+const projectFolder = demo ? here('sample/projects') : process.env.PROJECTS_DIR;
+const projects = () => readProjects(plans, projectFolder);
+
+const app = createApp({ store, inbox, demo, openWorkbook, projects });
 app.on('error', error => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is busy. The dashboard may already be running: http://localhost:${port}` : error.message);
