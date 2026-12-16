@@ -1,8 +1,10 @@
 // Starts the dashboard. "node server.js --demo" uses made-up jobs and saves nothing.
-import { existsSync, mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openStore } from './src/store.js';
+import { localDate, openStore } from './src/store.js';
 import { createApp } from './src/http.js';
 
 const here = name => fileURLToPath(new URL(name, import.meta.url));
@@ -14,7 +16,21 @@ const inbox = demo ? here('sample') : resolve(here('.'), process.env.INBOX_DIR |
 if (!demo) mkdirSync(here('data'), { recursive: true });
 
 const store = openStore(demo ? ':memory:' : here('data/jobs.db'));
-const app = createApp({ store, inbox, demo });
+
+// Each copy gets its own name, so changes saved in an older Excel copy are never overwritten.
+const excelFolder = demo ? tmpdir() : here('data/excel');
+function openWorkbook(content) {
+  mkdirSync(excelFolder, { recursive: true });
+  const time = new Date().toTimeString().slice(0, 8).replaceAll(':', '.');
+  const name = `Job Search ${localDate()} ${time}.xlsx`;
+  const file = join(excelFolder, name);
+  writeFileSync(file, content);
+  const opener = { win32: 'explorer.exe', darwin: 'open' }[process.platform] ?? 'xdg-open';
+  spawn(opener, [file], { detached: true, stdio: 'ignore' }).on('error', error => console.error(error.message)).unref();
+  return name;
+}
+
+const app = createApp({ store, inbox, demo, openWorkbook });
 app.on('error', error => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is busy. The dashboard may already be running: http://localhost:${port}` : error.message);

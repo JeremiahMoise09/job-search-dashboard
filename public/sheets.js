@@ -1,0 +1,59 @@
+// The sheets and columns. Used by the page and by the Excel export, so both always match.
+export const STAGES = {
+  new: 'New', to_apply: 'To apply', applied: 'Applied', interview: 'Interview', offer: 'Offer', closed: 'Closed',
+};
+export const AREAS = ['South Florida', 'Florida', 'Remote', 'Out of state', 'Not listed'];
+export const SIZES = ['Biggest names', 'Large companies', 'Mid-size companies', 'Smaller companies'];
+const FIT = { strong: 'Strong', stretch: 'Stretch' };
+const GRADUATION = { ok: 'Looks OK', conflict: 'Needs later date', '': 'Check posting' };
+const KIND = { job: 'Job', internship: 'Internship' };
+
+// type: text (default), choice, date or link. edit: I can change it. width is in pixels.
+export const COLUMNS = {
+  status: { name: 'Status', width: 104, type: 'choice', labels: STAGES, edit: true },
+  title: { name: 'Job title', width: 270, edit: true },
+  company: { name: 'Company', width: 180, edit: true },
+  location: { name: 'Location', width: 160, edit: true },
+  kind: { name: 'Type', width: 100, type: 'choice', labels: KIND },
+  fit: { name: 'Fit', width: 84, type: 'choice', labels: FIT },
+  grad_status: { name: 'Graduation date', width: 140, type: 'choice', labels: GRADUATION },
+  pay: { name: 'Pay', width: 160, edit: true },
+  requirements: { name: 'What they ask for', width: 250, edit: true },
+  url: { name: 'Link', width: 78, type: 'link' },
+  applied_on: { name: 'Applied', width: 116, type: 'date', edit: true },
+  follow_up_on: { name: 'Follow up', width: 116, type: 'date', edit: true },
+  notes: { name: 'My notes', width: 240, edit: true },
+  deadline: { name: 'Deadline', width: 150, edit: true },
+  field: { name: 'Field', width: 170, type: 'choice' },
+  size: { name: 'Company size', width: 160, type: 'choice', order: SIZES },
+  area: { name: 'Area', width: 120, type: 'choice', order: AREAS },
+  posted: { name: 'Posted', width: 110, type: 'date' },
+  found: { name: 'Found', width: 110, type: 'date' },
+};
+
+// Closest to home first, then best fit. Internships that need a later graduation date go last.
+const score = l => (l.grad_status === 'conflict' ? 1000 : 0) + AREAS.indexOf(l.area) * 10
+  + (l.fit === 'strong' || l.grad_status === 'ok' ? 0 : l.fit === 'stretch' ? 2 : 1);
+export const bestFirst = (a, b) => score(a) - score(b) || b.found.localeCompare(a.found) || a.id - b.id;
+const followUpFirst = (a, b) => (a.follow_up_on || '9999').localeCompare(b.follow_up_on || '9999') || bestFirst(a, b);
+
+export const SHEETS = [
+  {
+    id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: bestFirst,
+    columns: ['status', 'title', 'company', 'location', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found'],
+  },
+  {
+    id: 'internships', name: 'Internships', has: l => l.kind === 'internship', order: bestFirst,
+    columns: ['status', 'title', 'company', 'location', 'grad_status', 'deadline', 'field', 'url', 'applied_on', 'follow_up_on', 'notes', 'size', 'area', 'posted', 'found'],
+  },
+  {
+    id: 'mine', name: 'My applications', has: l => !['new', 'closed'].includes(l.status), order: followUpFirst,
+    columns: ['status', 'title', 'company', 'kind', 'applied_on', 'follow_up_on', 'notes', 'url', 'location', 'pay', 'deadline'],
+  },
+];
+
+// What a cell says. Dates stay as 2027-01-31 here; the page and Excel each show them their own way.
+export const cellText = (lead, key) => {
+  const value = lead[key] ?? '';
+  return COLUMNS[key].labels?.[value] ?? value;
+};

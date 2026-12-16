@@ -1,15 +1,17 @@
-const STAGES = [
-  ['new', 'New'], ['to_apply', 'To apply'], ['applied', 'Applied'],
-  ['interview', 'Interview'], ['offer', 'Offer'], ['closed', 'Closed'],
-];
-const STAGE_NAME = Object.fromEntries(STAGES);
-const AREAS = ['South Florida', 'Florida', 'Remote', 'Out of state', 'Not listed'];
-const SIZES = ['Biggest names', 'Large companies', 'Mid-size companies', 'Smaller companies'];
+import { AREAS, COLUMNS, SHEETS, SIZES, STAGES, cellText } from './sheets.js';
 
 const $ = id => document.getElementById(id);
+const NUMBER_WIDTH = 42;
+const PINNED = 2; // status and title stay in view when scrolling sideways
+
 let leads = [];
-let tab = 'new';
-let selectedId = null;
+let sheet = SHEETS[0];
+let sort = null; // { key, down }
+let filters = {};
+let rows = []; // ids of the leads on screen, in order
+let at = { row: 0, col: 1 }; // the selected cell
+let undoStack = [];
+const widths = JSON.parse(localStorage.getItem('widths') || '{}');
 
 // Builds an element. Text is always added as text, never as HTML, so a job posting can't run code here.
 function el(tag, props = {}, ...children) {
@@ -29,143 +31,337 @@ const today = () => {
 };
 const niceDate = day => {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
-const isDue = lead => ['applied', 'interview'].includes(lead.status) && lead.follow_up_on && lead.follow_up_on <= today();
+const isDue = l => ['applied', 'interview'].includes(l.status) && l.follow_up_on && l.follow_up_on <= today();
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const leadAt = row => leads.find(l => l.id === rows[row]);
+const shown = (lead, key) => {
+  const text = cellText(lead, key);
+  return COLUMNS[key].type === 'date' && text ? niceDate(text) : text;
+};
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+}
 
 async function api(path, method = 'GET', body) {
   let response;
   try {
     response = await fetch(path, body && { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch {
-    throw new Error('The dashboard is not running. Start it again with start-dashboard.cmd.');
+    throw new Error('Job Search is not running. Close this window and open it again.');
   }
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);
   return data;
 }
 
-let toastTimer;
-function toast(text, undo) {
-  $('toast').replaceChildren(text, undo ? el('button', { onclick: () => { $('toast').hidden = true; undo(); } }, 'Undo') : '');
-  $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
-}
+// ---------- Saving and undo ----------
 
-async function load(announce) {
+async function save(id, changes, { remember = true } = {}) {
   try {
-    const { leads: fresh, imported, demo } = await api('/api/leads');
-    leads = fresh;
-    if (demo) document.title = 'Job search dashboard (demo)';
-    fillFilters();
-    render();
-    if (imported.problems.length) toast(`${plural(imported.problems.length, 'item')} could not be imported. ${imported.problems[0]}`);
-    else if (imported.added) toast(`${plural(imported.added, 'new job')} added`);
-    else if (announce) toast('No new jobs yet');
-  } catch (error) { toast(error.message); }
-}
-
-async function save(id, changes) {
-  try {
+    const before = leads.find(l => l.id === id);
     const { lead } = await api(`/api/leads/${id}`, 'PATCH', changes);
+    // Remember the old value of everything I typed, plus dates the server filled in.
+    const old = Object.fromEntries([...Object.keys(changes), 'applied_on', 'follow_up_on']
+      .filter(key => before[key] !== lead[key]).map(key => [key, before[key]]));
+    if (remember && Object.keys(old).length) undoStack.push({ id, old });
     leads = leads.map(l => (l.id === id ? lead : l));
+    const row = rows.indexOf(id);
+    if (row >= 0) replaceRow(row);
+    renderFooter();
+    if (leadAt(at.row)?.id === id) { renderCellBar(); renderDetail(); }
+    $('undo').disabled = !undoStack.length;
     return lead;
   } catch (error) { toast(error.message); return null; }
 }
 
-async function move(lead, status) {
-  const before = { status: lead.status, applied_on: lead.applied_on, follow_up_on: lead.follow_up_on };
-  const saved = await save(lead.id, { status });
-  render();
-  if (saved) toast(`${lead.company} moved to ${STAGE_NAME[status]}`, async () => { await save(lead.id, before); render(); });
+async function undo() {
+  const last = undoStack.pop();
+  if (!last) return;
+  const lead = await save(last.id, last.old, { remember: false });
+  if (lead) toast(`Undid the change to ${lead.company}`);
+  $('undo').disabled = !undoStack.length;
 }
 
-function fillSelect(id, label, values) {
-  const current = $(id).value;
-  $(id).replaceChildren(el('option', { value: '' }, label), ...values.map(v => el('option', { value: v }, v)));
-  $(id).value = values.includes(current) ? current : '';
-}
-function fillFilters() {
-  const used = key => new Set(leads.map(l => l[key]));
-  fillSelect('area', 'Any area', AREAS.filter(a => used('area').has(a)));
-  fillSelect('field', 'Any field', [...used('field')].sort());
-  fillSelect('size', 'Any company size', SIZES.filter(s => used('size').has(s)));
-}
+// ---------- The grid ----------
 
-// Closest to home first, then best fit. Roles that clash with my graduation date go last.
-const score = l => (l.grad_status === 'conflict' ? 1000 : 0) + AREAS.indexOf(l.area) * 10
-  + (l.fit === 'strong' || l.grad_status === 'ok' ? 0 : l.fit === 'stretch' ? 2 : 1);
-const SORTS = {
-  best: (a, b) => score(a) - score(b) || b.found.localeCompare(a.found),
-  newest: (a, b) => (b.posted || b.found).localeCompare(a.posted || a.found),
-  company: (a, b) => a.company.localeCompare(b.company),
-};
-
-function matches() {
+function findRows() {
   const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean);
-  return leads.filter(l => {
-    if (tab === 'due' ? !isDue(l) : tab !== 'all' && l.status !== tab) return false;
-    for (const key of ['kind', 'area', 'field', 'size']) if ($(key).value && l[key] !== $(key).value) return false;
-    const text = `${l.title} ${l.company} ${l.location} ${l.field}`.toLowerCase();
+  const all = leads.filter(sheet.has);
+  const matching = all.filter(l => {
+    for (const [key, wanted] of Object.entries(filters)) {
+      const text = cellText(l, key);
+      if (COLUMNS[key].type === 'choice' ? text !== wanted : !shown(l, key).toLowerCase().includes(wanted.toLowerCase())) return false;
+    }
+    const text = `${l.title} ${l.company} ${l.location} ${l.field} ${l.requirements} ${l.notes}`.toLowerCase();
     return words.every(w => text.includes(w));
   });
+  // A filter on the column itself wins over the "Show" checkboxes.
+  const visible = matching.filter(l => ($('show-closed').checked || filters.status || l.status !== 'closed')
+    && ($('show-conflict').checked || filters.grad_status || l.status !== 'new' || l.grad_status !== 'conflict'));
+  if (sort) {
+    const order = { status: Object.values(STAGES), area: AREAS, size: SIZES }[sort.key];
+    visible.sort((a, b) => {
+      const [x, y] = [cellText(a, sort.key), cellText(b, sort.key)];
+      if (!x || !y) return x ? -1 : y ? 1 : 0; // blanks always go last, like Excel
+      const result = order ? order.indexOf(x) - order.indexOf(y) : x.localeCompare(y, 'en', { numeric: true });
+      return sort.down ? -result : result;
+    });
+  } else visible.sort(sheet.order);
+  return { visible, hidden: matching.length - visible.length };
 }
 
-function renderTabs() {
-  const count = status => leads.filter(l => l.status === status).length;
-  const due = leads.filter(isDue).length;
-  const tabs = [...STAGES.map(([id, name]) => [id, name, count(id)]), ['all', 'All', leads.length]];
-  if (due || tab === 'due') tabs.splice(3, 0, ['due', 'Follow up now', due]);
-  $('tabs').replaceChildren(...tabs.map(([id, name, n]) => el('button', {
-    'aria-current': String(tab === id), className: id === 'due' ? 'due' : '',
-    onclick: () => { tab = id; selectedId = null; render(); },
-  }, name, ' ', el('b', {}, n))));
-  $('summary').textContent = `${plural(leads.filter(l => l.applied_on).length, 'application')} sent, ${plural(count('interview'), 'interview')}`;
+function setWidths() {
+  let left = NUMBER_WIDTH;
+  const sizes = sheet.columns.map(key => widths[key] ?? COLUMNS[key].width);
+  const cols = [NUMBER_WIDTH, ...sizes].map(size => { const col = el('col'); col.style.width = `${size}px`; return col; });
+  $('cols').replaceChildren(...cols);
+  for (let c = 0; c < PINNED; c++) {
+    $('grid').style.setProperty(`--left-${c}`, `${left}px`);
+    left += sizes[c];
+  }
+  // Positions for the pinned columns. Kept in a style sheet rule so new rows pick them up too.
+  for (const cell of document.querySelectorAll('.pin')) cell.style.left = `var(--left-${cell.dataset.pin})`;
 }
 
-const tags = l => el('div', { className: 'tags' },
-  l.grad_status === 'conflict' && el('span', { className: 'warn' }, 'Needs a later graduation date'),
-  isDue(l) && el('span', { className: 'warn' }, `Follow up (${niceDate(l.follow_up_on)})`),
-  l.deadline && el('span', { className: 'warn' }, `Deadline: ${l.deadline}`),
-  l.fit === 'strong' && el('span', { className: 'good' }, 'Strong fit'),
-  l.fit === 'stretch' && el('span', {}, 'Stretch'),
-  l.grad_status === 'ok' && el('span', { className: 'good' }, 'Graduation date looks OK'),
-  el('span', {}, l.kind === 'internship' ? 'Internship' : 'Job'),
-  el('span', {}, l.field),
-  l.pay && el('span', {}, l.pay));
+const pin = col => (col < PINNED ? { 'data-pin': col } : {});
+const pinClass = col => (col < PINNED ? 'pin' : '');
 
-const where = l => [l.company, l.location].filter(Boolean).join(' · ');
+function renderHead() {
+  const names = sheet.columns.map((key, c) => {
+    const sorted = sort?.key === key;
+    const handle = el('span', { className: 'resize', onpointerdown: event => startResize(event, key) });
+    return el('th', { className: pinClass(c), ...pin(c), scope: 'col', 'aria-sort': sorted ? (sort.down ? 'descending' : 'ascending') : 'none' },
+      el('button', {
+        className: 'sort', title: `Sort by ${COLUMNS[key].name}`, 'data-key': key,
+        onclick: () => {
+          sort = !sorted ? { key, down: false } : sort.down ? null : { key, down: true };
+          render();
+          $('head').querySelector(`[data-key=${key}]`).focus();
+        },
+      }, COLUMNS[key].name + (sorted ? (sort.down ? ' ▼' : ' ▲') : '')), handle);
+  });
+  const boxes = sheet.columns.map((key, c) => {
+    const label = `Filter ${COLUMNS[key].name}`;
+    const set = event => {
+      if (event.target.value) filters[key] = event.target.value; else delete filters[key];
+      event.target.classList.toggle('on', Boolean(event.target.value));
+      renderBody();
+    };
+    let box = null;
+    if (COLUMNS[key].type === 'choice') {
+      const { labels, order } = COLUMNS[key];
+      const used = new Set(leads.filter(sheet.has).map(l => cellText(l, key)));
+      const choices = (labels ? Object.values(labels) : order ?? [...used].sort()).filter(v => v && (used.has(v) || key === 'status'));
+      box = el('select', { 'aria-label': label, onchange: set }, el('option', { value: '' }, 'All'), choices.map(v => el('option', { value: v }, v)));
+    } else if (COLUMNS[key].type !== 'link') {
+      box = el('input', { type: 'text', placeholder: 'Filter', 'aria-label': label, oninput: set });
+    }
+    if (box && filters[key]) { box.value = filters[key]; box.classList.add('on'); }
+    return el('th', { className: pinClass(c), ...pin(c) }, box);
+  });
+  $('head').replaceChildren(el('tr', {}, el('th', { className: 'num' }), names), el('tr', {}, el('th', { className: 'num' }), boxes));
+}
 
-function select(id) {
-  selectedId = id;
-  document.body.classList.add('showing-detail');
-  for (const item of $('list').children) item.dataset.selected = String(Number(item.dataset.id) === id);
+function startResize(event, key) {
+  event.preventDefault();
+  const from = event.clientX;
+  const width = widths[key] ?? COLUMNS[key].width;
+  const move = e => { widths[key] = Math.max(50, width + e.clientX - from); setWidths(); };
+  const stop = () => {
+    removeEventListener('pointermove', move);
+    localStorage.setItem('widths', JSON.stringify(widths));
+  };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', stop, { once: true });
+}
+
+function buildRow(row) {
+  const lead = leadAt(row);
+  const cells = sheet.columns.map((key, c) => {
+    const text = shown(lead, key);
+    const look = [pinClass(c),
+      key === 'status' && `s-${lead.status}`,
+      key === 'follow_up_on' && isDue(lead) && 'due',
+      (lead[key] === 'strong' || (key === 'grad_status' && lead[key] === 'ok')) && 'good',
+      key === 'grad_status' && lead[key] === 'conflict' && 'warn'].filter(Boolean).join(' ');
+    const content = COLUMNS[key].type === 'link' && text
+      ? el('a', { href: text, target: '_blank', rel: 'noopener noreferrer', tabIndex: -1 }, 'Open') : text;
+    const cell = el('td', { className: look, ...pin(c), 'data-col': c, role: 'gridcell', tabIndex: row === at.row && c === at.col ? 0 : -1 }, content);
+    if (c < PINNED) cell.style.left = `var(--left-${c})`;
+    return cell;
+  });
+  return el('tr', { 'data-row': row, 'data-status': lead.status, 'data-current': String(row === at.row) },
+    el('th', { className: 'num', scope: 'row' }, row + 1), cells);
+}
+const cellAt = (row, col) => $('body').children[row]?.children[col + 1];
+
+function replaceRow(row) {
+  const old = $('body').children[row];
+  const hadFocus = old.contains(document.activeElement);
+  old.replaceWith(buildRow(row));
+  if (hadFocus) cellAt(at.row, at.col)?.focus({ preventScroll: true });
+}
+
+function renderBody() {
+  const keep = rows[at.row];
+  const { visible, hidden } = findRows();
+  rows = visible.map(l => l.id);
+  at = { row: Math.max(0, rows.indexOf(keep)), col: Math.min(at.col, sheet.columns.length - 1) };
+  $('body').replaceChildren(...rows.map((_, row) => buildRow(row)));
+  $('empty').hidden = rows.length > 0;
+  $('empty').textContent = sheet.id === 'mine' && !leads.some(sheet.has)
+    ? 'Nothing here yet. On the Jobs or Internships sheet, change a job\'s Status to "To apply" or "Applied" and it shows up here.'
+    : leads.some(sheet.has) ? 'Nothing matches. Clear the search or the filters under the column names.' : 'No jobs yet. Add one, or wait for the next morning run.';
+  $('count').textContent = plural(rows.length, 'row') + (hidden ? `, ${hidden} hidden` : '');
+  renderCellBar();
   renderDetail();
 }
 
-function renderList() {
-  const all = matches();
-  const isHidden = l => $('hide-conflict').checked && l.status === 'new' && l.grad_status === 'conflict';
-  const shown = all.filter(l => !isHidden(l)).sort(SORTS[$('sort').value]);
-  const hidden = all.length - shown.length;
-  if (!shown.some(l => l.id === selectedId)) {
-    selectedId = shown[0]?.id ?? null;
-    document.body.classList.remove('showing-detail');
-  }
-  const hiddenNote = hidden ? ` ${hidden} hidden (later graduation date needed).` : '';
-  $('count').textContent = (shown.length ? `${plural(shown.length, 'result')}.`
-    : leads.length ? 'Nothing here with these filters.' : 'No jobs yet. Add one, or wait for the next morning run.') + hiddenNote;
-  $('list').replaceChildren(...shown.map(l => el('li', { className: 'item', 'data-id': l.id, 'data-selected': String(l.id === selectedId) },
-    el('button', { className: 'open', onclick: () => select(l.id) }, l.title),
-    el('div', { className: 'where' }, where(l)),
-    tags(l),
-    ['new', 'to_apply'].includes(l.status) && el('div', { className: 'quick' },
-      l.status === 'new' && el('button', { onclick: () => move(l, 'to_apply') }, 'Save'),
-      l.status === 'new' && el('button', { onclick: () => move(l, 'closed') }, 'Skip'),
-      l.status === 'to_apply' && el('button', { onclick: () => move(l, 'applied') }, 'I applied')))));
+function renderFooter() {
+  $('sheets').replaceChildren(...SHEETS.map(s => el('button', {
+    'aria-current': String(s === sheet), onclick: () => openSheet(s),
+  }, `${s.name} (${leads.filter(s.has).length})`)));
+  const due = leads.filter(isDue).length;
+  $('due').hidden = !due;
+  $('due').textContent = `${plural(due, 'follow-up')} due`;
 }
+
+function render() {
+  $('conflict-option').hidden = sheet.id !== 'internships';
+  $('grid').setAttribute('aria-label', sheet.name);
+  renderHead();
+  renderBody();
+  renderFooter();
+  setWidths();
+}
+
+function openSheet(next) {
+  sheet = next;
+  sort = null;
+  filters = {};
+  at = { row: 0, col: 1 };
+  $('scroller').scrollTo(0, 0);
+  render();
+}
+
+// ---------- Selecting and editing cells ----------
+
+function renderCellBar() {
+  const lead = leadAt(at.row);
+  const key = sheet.columns[at.col];
+  $('cell-name').textContent = lead ? `${COLUMNS[key].name}, row ${at.row + 1}` : '';
+  $('cell-text').textContent = lead ? shown(lead, key) : '';
+}
+
+function select(row, col, focus = true) {
+  if (!rows.length) return;
+  const changedRow = row !== at.row;
+  cellAt(at.row, at.col)?.setAttribute('tabindex', '-1');
+  $('body').children[at.row]?.setAttribute('data-current', 'false');
+  at = { row: Math.min(Math.max(row, 0), rows.length - 1), col: Math.min(Math.max(col, 0), sheet.columns.length - 1) };
+  $('body').children[at.row].setAttribute('data-current', 'true');
+  const cell = cellAt(at.row, at.col);
+  cell.tabIndex = 0;
+  if (focus) { cell.focus({ preventScroll: true }); reveal(cell); }
+  renderCellBar();
+  if (changedRow) renderDetail();
+}
+
+// Scrolls just enough to show the cell beside the frozen rows and columns.
+function reveal(cell) {
+  const box = $('scroller').getBoundingClientRect();
+  const c = cell.getBoundingClientRect();
+  const top = box.top + $('head').offsetHeight;
+  if (c.top < top) $('scroller').scrollTop -= top - c.top;
+  else if (c.bottom > box.top + $('scroller').clientHeight) $('scroller').scrollTop += c.bottom - box.top - $('scroller').clientHeight;
+  if (cell.classList.contains('pin')) return;
+  const pinned = cellAt(at.row, PINNED - 1);
+  const left = getComputedStyle(pinned).position === 'sticky' ? pinned.getBoundingClientRect().right : box.left + NUMBER_WIDTH;
+  if (c.left < left) $('scroller').scrollLeft -= left - c.left;
+  else if (c.right > box.left + $('scroller').clientWidth) $('scroller').scrollLeft += c.right - box.left - $('scroller').clientWidth;
+}
+
+function edit(typed) {
+  const lead = leadAt(at.row);
+  const key = sheet.columns[at.col];
+  const column = COLUMNS[key];
+  const cell = cellAt(at.row, at.col);
+  if (!lead || cell.classList.contains('editing')) return;
+  if (!column.edit) { toast(`${column.name} can't be changed here`); return; }
+  let finished = false;
+  const finish = async (keep, rowStep = 0, colStep = 0) => {
+    if (finished) return;
+    finished = true;
+    const value = box.value;
+    const focused = cell.contains(document.activeElement);
+    const row = rows.indexOf(lead.id);
+    if (focused) cell.focus({ preventScroll: true });
+    replaceRow(row);
+    if (focused && (rowStep || colStep)) select(at.row + rowStep, at.col + colStep);
+    if (keep && value !== lead[key]) await save(lead.id, { [key]: value });
+  };
+  const box = column.type === 'choice'
+    ? el('select', { onchange: () => finish(true) }, Object.entries(column.labels).map(([value, name]) => el('option', { value, selected: value === lead[key] }, name)))
+    : el('input', { type: column.type === 'date' ? 'date' : 'text', value: typed && column.type !== 'date' ? typed : lead[key] });
+  box.setAttribute('aria-label', column.name);
+  box.addEventListener('blur', () => finish(true));
+  box.addEventListener('keydown', event => {
+    event.stopPropagation();
+    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+    if (event.key === 'Enter') { event.preventDefault(); finish(true, column.type === 'choice' ? 0 : 1); }
+    if (event.key === 'Tab') { event.preventDefault(); finish(true, 0, event.shiftKey ? -1 : 1); }
+  });
+  cell.classList.add('editing');
+  cell.replaceChildren(box);
+  box.focus();
+  if (column.type === 'choice' || column.type === 'date') { try { box.showPicker(); } catch { /* the box still works without it */ } }
+}
+
+$('body').addEventListener('click', event => {
+  const cell = event.target.closest('td');
+  if (!cell || cell.classList.contains('editing')) return;
+  const [row, col] = [Number(cell.parentElement.dataset.row), Number(cell.dataset.col)];
+  select(row, col, !event.target.closest('a'));
+  if (sheet.columns[col] === 'status') edit(); // one click is enough to change the status
+});
+$('body').addEventListener('dblclick', event => {
+  const cell = event.target.closest('td');
+  if (cell && !cell.classList.contains('editing') && !event.target.closest('a')) edit();
+});
+
+const MOVES = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-15, 0], PageDown: [15, 0] };
+$('body').addEventListener('keydown', event => {
+  if (!event.target.matches('td')) return;
+  const { key } = event;
+  const control = event.ctrlKey || event.metaKey;
+  const column = sheet.columns[at.col];
+  const lead = leadAt(at.row);
+  if (control && key.toLowerCase() === 'c' && !String(getSelection())) navigator.clipboard.writeText(cellText(lead, column)).then(() => toast('Cell copied'), () => {});
+  else if (control && key === 'Home') select(0, 0);
+  else if (control && key === 'End') select(rows.length - 1, sheet.columns.length - 1);
+  else if (control || event.altKey) return;
+  else if (MOVES[key]) select(at.row + MOVES[key][0], at.col + MOVES[key][1]);
+  else if (key === 'Home') select(at.row, 0);
+  else if (key === 'End') select(at.row, sheet.columns.length - 1);
+  else if (key === 'Enter' && column === 'url') cellAt(at.row, at.col).querySelector('a')?.click();
+  else if (key === 'Enter' || key === 'F2') edit();
+  else if (key === 'Delete' && COLUMNS[column].edit && !['status', 'title'].includes(column)) { if (lead[column]) save(lead.id, { [column]: '' }); }
+  else if (key.length === 1 && key !== ' ' && COLUMNS[column].edit) edit(key);
+  else return;
+  event.preventDefault();
+});
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.target.matches('input, textarea, select')) { event.preventDefault(); undo(); }
+});
+
+// ---------- Details panel ----------
 
 const alumniMessage = l => `Hi [name], I'm [your name], a University of Miami computer science graduate now in the computer engineering master's program at FIU. `
   + `I'm applying for the ${l.title} role at ${l.company} and saw that you work there. `
@@ -173,35 +369,21 @@ const alumniMessage = l => `Hi [name], I'm [your name], a University of Miami co
 const peopleSearch = (school, company) => 'https://www.linkedin.com/search/results/people/?keywords=' + encodeURIComponent(`"${school}" "${company}"`);
 
 function renderDetail() {
-  const l = leads.find(x => x.id === selectedId);
-  if (!l) return $('detail').replaceChildren(el('p', { className: 'empty' }, 'Pick a job to see its details.'));
+  if ($('detail').hidden) return;
+  const l = leadAt(at.row);
+  if (!l) return $('detail').replaceChildren(el('p', { className: 'hint' }, 'Pick a row to see its details.'));
   const outside = (className, href, text) => el('a', { className, href, target: '_blank', rel: 'noopener noreferrer' }, text);
   const block = (title, text) => text && el('div', {}, el('h3', {}, title), el('p', {}, text));
-  const dateField = (label, key) => el('label', {}, label, el('input', {
-    type: 'date', value: l[key],
-    onchange: async e => { if (await save(l.id, { [key]: e.target.value })) { renderTabs(); renderList(); } },
-  }));
   const message = el('textarea', { value: alumniMessage(l), 'aria-label': 'Message to an alum' });
-
   $('detail').replaceChildren(...[
-    el('button', { className: 'back', onclick: () => document.body.classList.remove('showing-detail') }, 'Back to the list'),
-    el('div', {}, el('h2', {}, l.title), el('p', { className: 'where' }, where(l))),
-    tags(l),
-    el('div', { className: 'actions' },
-      l.url && outside('open-post', l.url, 'Open posting'),
-      ['new', 'to_apply'].includes(l.status) && el('button', { onclick: () => move(l, 'applied') }, 'I applied')),
-    el('div', { className: 'fields' },
-      el('label', {}, 'Stage', el('select', { onchange: e => move(l, e.target.value) },
-        STAGES.map(([id, name]) => el('option', { value: id, selected: id === l.status }, name)))),
-      dateField('Applied on', 'applied_on'),
-      dateField('Follow up on', 'follow_up_on')),
+    el('div', { className: 'actions end' }, el('button', { onclick: () => showDetail(false) }, 'Close details')),
+    el('div', {}, el('h2', {}, l.title), el('p', {}, [l.company, l.location].filter(Boolean).join(' · '))),
+    l.url && el('div', {}, outside('link', l.url, 'Open posting')),
     l.grad_status === 'conflict' && el('div', { className: 'warn-box' }, el('h3', {}, 'Needs a later graduation date'), el('p', {}, l.grad_note)),
     block('Why it fits', l.why),
     block('What they ask for', l.requirements || (l.kind === 'job' && 'Not listed. Check the posting before applying.')),
     l.grad_status !== 'conflict' && block('Graduation rule', l.grad_note),
-    el('label', { className: 'notes' }, 'My notes (saved when you click away)', el('textarea', {
-      value: l.notes, onchange: async e => { if (await save(l.id, { notes: e.target.value })) toast('Notes saved'); },
-    })),
+    block('My notes', l.notes),
     el('div', { className: 'alumni' },
       el('h3', {}, 'Find someone from my schools'),
       el('p', {}, 'Search LinkedIn for ', outside('', peopleSearch('University of Miami', l.company), 'UMiami'), ' or ',
@@ -215,27 +397,46 @@ function renderDetail() {
         el('label', { className: 'check' }, el('input', {
           type: 'checkbox', checked: l.alumni_done, onchange: e => save(l.id, { alumni_done: e.target.checked }),
         }), 'I reached out'))),
-    el('p', { className: 'hint' }, [`Found ${niceDate(l.found)}. Source: ${l.source}.`, l.posted && `Posted ${niceDate(l.posted)}.`, `${l.size}.`].filter(Boolean).join(' ')),
+    el('p', { className: 'hint' }, `Found ${niceDate(l.found)}. Source: ${l.source}.`),
   ].filter(Boolean));
   $('detail').scrollTop = 0;
 }
 
-function render() { renderTabs(); renderList(); renderDetail(); }
+function showDetail(open) {
+  $('detail').hidden = !open;
+  $('toggle-detail').setAttribute('aria-expanded', String(open));
+  renderDetail();
+  if (!open) cellAt(at.row, at.col)?.focus({ preventScroll: true });
+}
 
-// Quotes every cell, and stops spreadsheet apps from running a cell that starts like a formula.
-const csvCell = value => {
-  const text = String(value);
-  return `"${(/^[=+\-@\t]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
-};
-$('csv').onclick = () => {
-  const columns = ['status', 'kind', 'title', 'company', 'location', 'field', 'pay', 'applied_on', 'follow_up_on', 'notes', 'url', 'found'];
-  const csv = [columns.join(','), ...leads.map(l => columns.map(c => csvCell(l[c])).join(','))].join('\r\n');
-  const link = el('a', { href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })), download: `job-search-${today()}.csv` });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-};
+// ---------- Buttons ----------
 
+async function load(announce) {
+  try {
+    const { leads: fresh, imported, demo } = await api('/api/leads');
+    leads = fresh;
+    if (demo) document.title = 'Job Search (demo)';
+    render();
+    if (imported.problems.length) toast(`${plural(imported.problems.length, 'item')} could not be imported. ${imported.problems[0]}`);
+    else if (imported.added) toast(`${plural(imported.added, 'new job')} added`);
+    else if (announce) toast('No new jobs yet');
+  } catch (error) { toast(error.message); }
+}
+
+$('undo').onclick = undo;
 $('refresh').onclick = () => load(true);
+$('toggle-detail').onclick = () => showDetail($('detail').hidden);
+$('due').onclick = () => openSheet(SHEETS.find(s => s.id === 'mine'));
+$('excel').onclick = async () => {
+  $('excel').disabled = true;
+  try {
+    const { file } = await api('/api/excel', 'POST', {});
+    toast(`Opening a copy in Excel: ${file}. Changes made there don't come back here.`);
+  } catch (error) { toast(error.message); }
+  $('excel').disabled = false;
+};
+for (const id of ['show-closed', 'show-conflict']) $(id).onchange = renderBody;
+$('search').oninput = renderBody;
 $('open-add').onclick = () => { $('add-form').reset(); $('add-error').textContent = ''; $('add').showModal(); };
 $('cancel-add').onclick = () => $('add').close();
 $('add-form').onsubmit = async event => {
@@ -244,15 +445,13 @@ $('add-form').onsubmit = async event => {
     const { lead, added } = await api('/api/leads', 'POST', Object.fromEntries(new FormData(event.target)));
     $('add').close();
     if (added) leads.unshift(lead);
-    for (const id of ['search', 'kind', 'area', 'field', 'size']) $(id).value = '';
-    fillFilters();
-    tab = lead.status;
-    selectedId = lead.id;
-    render();
+    $('search').value = '';
+    if (lead.status === 'closed') $('show-closed').checked = true;
+    if (lead.grad_status === 'conflict') $('show-conflict').checked = true;
+    openSheet(SHEETS.find(s => s.has(lead)));
+    select(rows.indexOf(lead.id), 1);
     toast(added ? `${lead.company} added` : `${lead.company} was already here`);
   } catch (error) { $('add-error').textContent = error.message; }
 };
-$('search').oninput = () => { renderList(); renderDetail(); };
-for (const id of ['kind', 'area', 'field', 'size', 'sort', 'hide-conflict']) $(id).onchange = () => { renderList(); renderDetail(); };
 
 load();

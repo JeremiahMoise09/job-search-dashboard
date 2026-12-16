@@ -8,6 +8,8 @@ import { areaOf, cleanUrl, companySize, leadKey, normalizeLead } from '../src/le
 import { addDays, openStore } from '../src/store.js';
 import { importInbox } from '../src/inbox.js';
 import { createApp } from '../src/http.js';
+import { buildWorkbook } from '../src/xlsx.js';
+import { inflateRawSync } from 'node:zlib';
 
 const DAY = '2027-01-30';
 const store = () => openStore(':memory:', { today: () => DAY });
@@ -69,9 +71,37 @@ test('rejects bad updates', () => {
   const s = store();
   const { id } = s.add(job);
   assert.throws(() => s.update(id, { status: 'hired' }), /Unknown status/);
-  assert.throws(() => s.update(id, { title: 'x' }), /can't be changed/);
+  assert.throws(() => s.update(id, { url: 'x' }), /can't be changed/);
+  assert.throws(() => s.update(id, { title: ' ' }), /needs a title/);
   assert.throws(() => s.update(id, { applied_on: 'soon' }), /Dates must/);
   assert.throws(() => s.update(999, { status: 'new' }), /not in the dashboard/);
+});
+
+test('renaming a job updates its area and it is still recognized later', () => {
+  const s = store();
+  const { id } = s.add(job);
+  const lead = s.update(id, { title: 'Help Desk Tech', company: 'Apple', location: 'Austin, TX' });
+  assert.deepEqual([lead.area, lead.size], ['Out of state', 'Biggest names']);
+  assert.equal(s.add({ ...job, url: '' }).added, false);
+});
+
+test('the Excel file holds both sheets, real dates, links and safe text', () => {
+  const s = store();
+  s.update(s.add({ ...job, title: '=1+1 <Tech> & "Co"\u0001' }).id, { status: 'applied' });
+  s.add({ ...job, kind: 'internship', title: 'Intern', url: 'https://example.com/2' });
+  const file = buildWorkbook(s.list());
+  const parts = {};
+  for (let at = 0; file.readUInt32LE(at) === 0x04034b50;) {
+    const [size, name] = [file.readUInt32LE(at + 18), file.readUInt16LE(at + 26)];
+    const start = at + 30 + name;
+    parts[file.toString('utf8', at + 30, start)] = inflateRawSync(file.subarray(start, start + size)).toString();
+    at = start + size;
+  }
+  const jobs = parts['xl/worksheets/sheet1.xml'];
+  assert.match(jobs, /=1\+1 &lt;Tech&gt; &amp; &quot;Co&quot;<\/t>/);
+  assert.match(jobs, /<v>46417<\/v>/); // Jan 30, 2027
+  assert.match(parts['xl/worksheets/sheet2.xml'], /Intern</);
+  assert.match(parts['xl/worksheets/_rels/sheet1.xml.rels'], /https:\/\/example\.com\/1" TargetMode="External/);
 });
 
 test('imports each inbox file once and survives broken ones', () => {
@@ -92,7 +122,8 @@ test('imports each inbox file once and survives broken ones', () => {
 test('the API works and only answers to this PC', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'inbox-'));
   const s = store();
-  const app = createApp({ store: s, inbox: folder });
+  let workbook;
+  const app = createApp({ store: s, inbox: folder, openWorkbook: content => { workbook = content; return 'x.xlsx'; } });
   await new Promise(done => app.listen(0, '127.0.0.1', done));
   const { port } = app.address();
   const call = (method, path, body, headers = {}) => new Promise((done, fail) => {
@@ -110,6 +141,9 @@ test('the API works and only answers to this PC', async () => {
     assert.equal(JSON.parse((await call('PATCH', `/api/leads/${id}`, { status: 'applied' })).text).lead.status, 'applied');
     assert.equal(JSON.parse((await call('GET', '/api/leads')).text).leads.length, 1);
     assert.equal((await call('GET', '/')).status, 200);
+    assert.equal(JSON.parse((await call('POST', '/api/excel', {})).text).file, 'x.xlsx');
+    assert.equal(workbook.subarray(0, 2).toString(), 'PK');
+    assert.equal((await call('POST', '/api/excel', {}, { 'Content-Type': 'text/plain' })).status, 400);
     assert.equal((await call('GET', '/../.env')).status, 404);
     assert.equal((await call('GET', '/api/leads', null, { Host: 'evil.example' })).status, 403);
     assert.equal((await call('POST', '/api/leads', job, { 'Content-Type': 'text/plain' })).status, 400);

@@ -1,9 +1,10 @@
 // All reads and writes to the SQLite database.
 import { DatabaseSync } from 'node:sqlite';
-import { leadKey, normalizeLead } from './leads.js';
+import { areaOf, clean, companySize, leadKey, normalizeLead } from './leads.js';
 
 export const STATUSES = ['new', 'to_apply', 'applied', 'interview', 'offer', 'closed'];
-const EDITABLE = ['status', 'notes', 'applied_on', 'follow_up_on', 'alumni_done'];
+const TEXT_FIELDS = ['title', 'company', 'location', 'pay', 'requirements', 'deadline'];
+const EDITABLE = ['status', 'notes', 'applied_on', 'follow_up_on', 'alumni_done', ...TEXT_FIELDS];
 const LEAD_FIELDS = ['kind', 'company', 'title', 'url', 'location', 'area', 'field', 'size', 'pay', 'fit', 'why',
   'requirements', 'grad_status', 'grad_note', 'deadline', 'posted', 'found', 'source'];
 
@@ -71,8 +72,12 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
       if (!EDITABLE.includes(field)) throw new Error(`"${field}" can't be changed`);
       if (field === 'status' && !STATUSES.includes(value)) throw new Error('Unknown status');
       if (field.endsWith('_on') && value !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Dates must look like 2027-01-31');
-      next[field] = field === 'alumni_done' ? Number(Boolean(value)) : String(value).slice(0, 10000);
+      next[field] = field === 'alumni_done' ? Number(Boolean(value)) : TEXT_FIELDS.includes(field) ? clean(value) : String(value).slice(0, 10000);
     }
+    if (next.title === '' || next.company === '') throw new Error('A job needs a title and a company');
+    // The hidden key stays the same, so a job I renamed is still recognized when it is imported again.
+    if (next.company) next.size = companySize(next.company);
+    if (next.location !== undefined) next.area = areaOf(next.location);
     // Marking a job as applied fills in today's date and a follow-up one week later.
     if (next.status === 'applied' && before.status !== 'applied') {
       if (!before.applied_on && next.applied_on === undefined) next.applied_on = today();

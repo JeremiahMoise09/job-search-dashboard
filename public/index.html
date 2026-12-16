@@ -3,49 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Job search dashboard</title>
+  <title>Job Search</title>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" type="module"></script>
 </head>
 <body>
-  <header class="top">
-    <h1>Job search</h1>
-    <p id="summary" class="summary"></p>
-    <div class="top-actions">
+  <header class="toolbar">
+    <h1>Job Search</h1>
+    <input id="search" type="search" placeholder="Search this sheet" aria-label="Search this sheet">
+    <label class="check"><input id="show-closed" type="checkbox"> Show closed</label>
+    <label class="check" id="conflict-option"><input id="show-conflict" type="checkbox"> Show ones that need a later graduation date</label>
+    <div class="actions">
+      <button id="undo" disabled>Undo</button>
       <button id="refresh">Check for new jobs</button>
-      <button id="csv">Download CSV</button>
-      <button id="open-add" class="main">Add a job</button>
+      <button id="open-add">Add a job</button>
+      <button id="excel" class="main">Open in Excel</button>
     </div>
   </header>
 
-  <nav id="tabs" class="tabs" aria-label="Stages"></nav>
+  <div class="cell-bar">
+    <span id="cell-name"></span>
+    <output id="cell-text"></output>
+    <button id="toggle-detail" aria-expanded="false" aria-controls="detail">Details</button>
+  </div>
 
-  <section class="filters" aria-label="Filters">
-    <input id="search" type="search" placeholder="Search title, company or city" aria-label="Search">
-    <select id="kind" aria-label="Type">
-      <option value="">Jobs and internships</option>
-      <option value="job">Jobs only</option>
-      <option value="internship">Internships only</option>
-    </select>
-    <select id="area" aria-label="Area"></select>
-    <select id="field" aria-label="Field"></select>
-    <select id="size" aria-label="Company size"></select>
-    <select id="sort" aria-label="Sort">
-      <option value="best">Best match first</option>
-      <option value="newest">Newest first</option>
-      <option value="company">Company A to Z</option>
-    </select>
-    <label class="check"><input id="hide-conflict" type="checkbox" checked> Hide ones that need a later graduation date</label>
-  </section>
-
-  <main class="split">
-    <section aria-label="Results">
-      <p id="count" class="count" aria-live="polite"></p>
-      <ul id="list" class="list"></ul>
-    </section>
-    <aside id="detail" class="detail" aria-label="Job details"></aside>
+  <main>
+    <div class="scroller" id="scroller">
+      <table id="grid" role="grid" aria-label="Jobs">
+        <colgroup id="cols"></colgroup>
+        <thead id="head"></thead>
+        <tbody id="body"></tbody>
+      </table>
+      <p id="empty" class="empty" hidden></p>
+    </div>
+    <aside id="detail" aria-label="Job details" hidden></aside>
   </main>
+
+  <footer>
+    <nav id="sheets" aria-label="Sheets"></nav>
+    <button id="due" hidden></button>
+    <p id="count" aria-live="polite"></p>
+  </footer>
 
   <dialog id="add" aria-labelledby="add-title">
     <form id="add-form" method="dialog">
@@ -59,13 +58,13 @@
         <select name="kind"><option value="job">Job</option><option value="internship">Internship</option></select>
       </label>
       <p id="add-error" class="error" role="alert"></p>
-      <div class="row-end">
+      <div class="actions end">
         <button type="button" id="cancel-add">Cancel</button>
         <button class="main">Add job</button>
       </div>
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>

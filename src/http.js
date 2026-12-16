@@ -3,10 +3,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { NotFound } from './store.js';
 import { importInbox } from './inbox.js';
+import { buildWorkbook } from './xlsx.js';
 
 const PAGES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/sheets.js': ['sheets.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
 };
@@ -26,7 +28,7 @@ async function readJson(request) {
   try { return JSON.parse(body); } catch { throw new BadRequest('That JSON could not be read'); }
 }
 
-export function createApp({ store, inbox, demo = false }) {
+export function createApp({ store, inbox, demo = false, openWorkbook }) {
   const server = createServer(async (request, response) => {
     const send = (code, data) => {
       response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -50,6 +52,10 @@ export function createApp({ store, inbox, demo = false }) {
       if (route === 'POST /api/leads') {
         const { id: leadId, added } = store.add(await readJson(request));
         return send(added ? 201 : 200, { lead: store.get(leadId), added });
+      }
+      if (route === 'POST /api/excel') {
+        await readJson(request);
+        return send(200, { file: await openWorkbook(buildWorkbook(store.list())) });
       }
       if (request.method === 'PATCH' && id) return send(200, { lead: store.update(id, await readJson(request)) });
       if (request.method === 'GET' && PAGES[pathname]) {

@@ -7,7 +7,7 @@ export const SIZE_NAMES = [...Object.keys(SIZES), OTHER_SIZE];
 
 const SOUTH_FLORIDA = /miami|fort lauderdale|ft\.? lauderdale|hollywood|pembroke pines|miramar|plantation|sunrise|davie|weston|coral springs|pompano|deerfield|boca raton|dania|doral|hialeah|coral gables|kendall|aventura|hallandale|tamarac|margate|coconut creek|lauderhill|homestead|west palm|palm beach/i;
 
-const clean = (value, max = 2000) => {
+export const clean = (value, max = 2000) => {
   const text = String(value ?? '').replace(/\s+/g, ' ').trim();
   return /^not listed$/i.test(text) ? '' : text.slice(0, max);
 };
