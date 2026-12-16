@@ -36,7 +36,7 @@ const plans = demo ? here('sample/plans') : process.env.PLANS_DIR;
 const projectFolder = demo ? here('sample/projects') : process.env.PROJECTS_DIR;
 const projects = () => readProjects(plans, projectFolder);
 
-const app = createApp({ store, inbox, demo, openWorkbook, projects });
+const app = createApp({ store, inbox, demo, openWorkbook, projects, theme: demo ? null : here('data/theme') });
 app.on('error', error => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is busy. The dashboard may already be running: http://localhost:${port}` : error.message);

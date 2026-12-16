@@ -1,6 +1,8 @@
 // The web server: a small JSON API plus the files in /public.
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { NotFound } from './store.js';
 import { importInbox } from './inbox.js';
 import { buildWorkbook } from './xlsx.js';
@@ -11,7 +13,12 @@ const PAGES = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/sheets.js': ['sheets.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/icon': ['icon.svg', 'image/svg+xml'],
+};
+// Optional look: my own picture and icon, kept in the private data folder.
+const THEME = {
+  '/background': ['background.jpg', 'image/jpeg'],
+  '/icon': ['icon.png', 'image/png'],
 };
 const PUBLIC = new URL('../public/', import.meta.url);
 const MAX_BODY = 100_000;
@@ -29,7 +36,8 @@ async function readJson(request) {
   try { return JSON.parse(body); } catch { throw new BadRequest('That JSON could not be read'); }
 }
 
-export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [] }) {
+export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme }) {
+  const themed = name => (theme && existsSync(join(theme, name)) ? join(theme, name) : null);
   const withProjects = leads => labelProjects(leads, projects());
   const server = createServer(async (request, response) => {
     const send = (code, data) => {
@@ -60,9 +68,15 @@ export function createApp({ store, inbox, demo = false, openWorkbook, projects =
         return send(200, { file: await openWorkbook(buildWorkbook(withProjects(store.list()))) });
       }
       if (request.method === 'PATCH' && id) return send(200, { lead: withProjects([store.update(id, await readJson(request))])[0] });
-      if (request.method === 'GET' && PAGES[pathname]) {
-        const [file, type] = PAGES[pathname];
-        const content = await readFile(new URL(file, PUBLIC));
+      if (route === 'GET /theme.css') {
+        const content = themed('background.jpg') ? await readFile(new URL('theme.css', PUBLIC)) : '';
+        response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return response.end(content);
+      }
+      const picture = request.method === 'GET' && THEME[pathname] && themed(THEME[pathname][0]);
+      if (picture || (request.method === 'GET' && PAGES[pathname])) {
+        const type = picture ? THEME[pathname][1] : PAGES[pathname][1];
+        const content = await readFile(picture || new URL(PAGES[pathname][0], PUBLIC));
         response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
         return response.end(content);
       }

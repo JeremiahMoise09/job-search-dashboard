@@ -1,0 +1,11 @@
+/* Only used when data/theme/background.jpg exists. The picture sits behind the sheet. */
+:root {
+  --glass: light-dark(rgb(255 255 255 / .78), rgb(20 26 24 / .8));
+  --soft: light-dark(#3f4b46, #c3ceca);
+}
+body { background: var(--bg) url(/background) center 38% / cover fixed; }
+.toolbar, .cell-bar, .empty { background: var(--glass); }
+.scroller { background: none; }
+/* Frozen columns and headers stay solid, so scrolled text never shows through them. */
+tbody td { background: var(--glass); }
+tbody tr:not([data-project='']) td:not(.num, .pin, .due) { background: color-mix(in srgb, var(--project) 80%, transparent); }
