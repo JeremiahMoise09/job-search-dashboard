@@ -1,0 +1,11 @@
+{
+  "kind": "job",
+  "source": "Sample data",
+  "items": [
+    { "title": "Help Desk Technician, Tier 1", "company": "Harborline Health", "city": "Fort Lauderdale, FL", "pay": "$21 - $24 an hour", "url": "https://example.com/jobs/1", "category": "Hospital IT", "match": "strong", "why": "Entry-level service desk on site. A+ and customer service experience match.", "requirements": "0-1 years, A+ preferred, some weekend shifts" },
+    { "title": "IT Support Specialist", "company": "Palmetto Schools", "city": "Miami, FL", "pay": "$45,000 a year", "url": "https://example.com/jobs/2", "category": "School / University IT", "match": "strong", "why": "Supports staff laptops and classroom devices. No experience minimum listed.", "requirements": "Degree or certifications accepted" },
+    { "title": "Desktop Support Technician", "company": "Gulfstream Managed IT", "city": "Plantation, FL (hybrid)", "url": "https://example.com/jobs/3", "category": "MSP / Staffing", "match": "strong", "why": "Works with Active Directory and Microsoft 365, which help later for SOC roles." },
+    { "title": "SOC Analyst I", "company": "Bluewater Security", "city": "Remote", "pay": "$58,000 a year", "url": "https://example.com/jobs/4", "category": "SOC / Security", "match": "stretch", "why": "Tier 1 alert triage. Security+ matches, but they prefer a year of experience.", "requirements": "Security+, 1 year preferred, night shifts" },
+    { "title": "NOC Technician", "company": "Coral Fiber", "city": "Boca Raton, FL", "url": "https://example.com/jobs/5", "category": "Help Desk / IT Support", "match": "stretch", "why": "Network monitoring. Network+ matches." }
+  ]
+}

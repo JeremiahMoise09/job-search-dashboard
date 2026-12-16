@@ -1,0 +1,10 @@
+# My real job data stays on this PC
+data/
+.env
+*.db
+*.db-journal
+
+# Tooling and OS clutter
+node_modules/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job search dashboard</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Job search</h1>
+    <p id="summary" class="summary"></p>
+    <div class="top-actions">
+      <button id="refresh">Check for new jobs</button>
+      <button id="csv">Download CSV</button>
+      <button id="open-add" class="main">Add a job</button>
+    </div>
+  </header>
+
+  <nav id="tabs" class="tabs" aria-label="Stages"></nav>
+
+  <section class="filters" aria-label="Filters">
+    <input id="search" type="search" placeholder="Search title, company or city" aria-label="Search">
+    <select id="kind" aria-label="Type">
+      <option value="">Jobs and internships</option>
+      <option value="job">Jobs only</option>
+      <option value="internship">Internships only</option>
+    </select>
+    <select id="area" aria-label="Area"></select>
+    <select id="field" aria-label="Field"></select>
+    <select id="size" aria-label="Company size"></select>
+    <select id="sort" aria-label="Sort">
+      <option value="best">Best match first</option>
+      <option value="newest">Newest first</option>
+      <option value="company">Company A to Z</option>
+    </select>
+    <label class="check"><input id="hide-conflict" type="checkbox" checked> Hide ones that need a later graduation date</label>
+  </section>
+
+  <main class="split">
+    <section aria-label="Results">
+      <p id="count" class="count" aria-live="polite"></p>
+      <ul id="list" class="list"></ul>
+    </section>
+    <aside id="detail" class="detail" aria-label="Job details"></aside>
+  </main>
+
+  <dialog id="add" aria-labelledby="add-title">
+    <form id="add-form" method="dialog">
+      <h2 id="add-title">Add a job</h2>
+      <p class="hint">Paste a link from LinkedIn, Handshake or any site.</p>
+      <label>Job title <input name="title" required maxlength="300"></label>
+      <label>Company <input name="company" required maxlength="200"></label>
+      <label>Link <input name="url" type="url" placeholder="https://"></label>
+      <label>City <input name="location" placeholder="Miami, FL or Remote"></label>
+      <label>Type
+        <select name="kind"><option value="job">Job</option><option value="internship">Internship</option></select>
+      </label>
+      <p id="add-error" class="error" role="alert"></p>
+      <div class="row-end">
+        <button type="button" id="cancel-add">Cancel</button>
+        <button class="main">Add job</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

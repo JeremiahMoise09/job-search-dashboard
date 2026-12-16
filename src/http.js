@@ -1,0 +1,67 @@
+// The web server: a small JSON API plus the files in /public.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { NotFound } from './store.js';
+import { importInbox } from './inbox.js';
+
+const PAGES = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
+};
+const PUBLIC = new URL('../public/', import.meta.url);
+const MAX_BODY = 100_000;
+
+class BadRequest extends Error {}
+
+async function readJson(request) {
+  // Requiring JSON stops other websites from posting to the dashboard with a plain form.
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) throw new BadRequest('Send JSON');
+  let body = '';
+  for await (const chunk of request) {
+    body += chunk;
+    if (body.length > MAX_BODY) throw new BadRequest('That is too much text');
+  }
+  try { return JSON.parse(body); } catch { throw new BadRequest('That JSON could not be read'); }
+}
+
+export function createApp({ store, inbox, demo = false }) {
+  const server = createServer(async (request, response) => {
+    const send = (code, data) => {
+      response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      response.end(JSON.stringify(data));
+    };
+    response.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Referrer-Policy', 'no-referrer');
+    try {
+      // Only answer to this PC's own address, so a website can't reach the data by pointing its name here.
+      const port = server.address().port;
+      if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(request.headers.host)) return send(403, { error: 'Wrong address' });
+      const { pathname } = new URL(request.url, 'http://localhost');
+      const route = `${request.method} ${pathname}`;
+      const id = Number(pathname.match(/^\/api\/leads\/(\d+)$/)?.[1]);
+
+      if (route === 'GET /api/leads') {
+        const imported = importInbox(store, inbox);
+        return send(200, { leads: store.list(), imported, demo });
+      }
+      if (route === 'POST /api/leads') {
+        const { id: leadId, added } = store.add(await readJson(request));
+        return send(added ? 201 : 200, { lead: store.get(leadId), added });
+      }
+      if (request.method === 'PATCH' && id) return send(200, { lead: store.update(id, await readJson(request)) });
+      if (request.method === 'GET' && PAGES[pathname]) {
+        const [file, type] = PAGES[pathname];
+        const content = await readFile(new URL(file, PUBLIC));
+        response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+        return response.end(content);
+      }
+      return send(404, { error: 'Not found' });
+    } catch (error) {
+      send(error instanceof NotFound ? 404 : 400, { error: error.message });
+    }
+  });
+  return server;
+}

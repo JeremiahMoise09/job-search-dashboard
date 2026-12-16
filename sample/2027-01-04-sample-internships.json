@@ -1,0 +1,11 @@
+{
+  "kind": "internship",
+  "source": "Sample data",
+  "items": [
+    { "title": "Cybersecurity Intern, Summer 2027", "company": "Seabright Bank", "location": "Miami, FL", "area": "South Florida", "track": "Cybersecurity", "url": "https://example.com/jobs/6", "posted": "2027-01-02", "gradStatus": "ok", "gradNote": "Graduating between May 2027 and August 2028." },
+    { "title": "AI Research Intern", "company": "Northlight Labs", "location": "Cambridge, MA", "area": "Out of state", "track": "AI / Data", "url": "https://example.com/jobs/7", "posted": "2026-12-28", "gradStatus": "unknown", "gradNote": "No graduation rule found. Check the posting." },
+    { "title": "Embedded Software Intern", "company": "Tidal Robotics", "location": "Tampa, FL", "area": "Florida", "track": "Embedded / Hardware", "url": "https://example.com/jobs/8", "posted": "2026-12-30", "gradStatus": "unknown", "gradNote": "No graduation rule found. Check the posting." },
+    { "title": "Cloud Engineering Intern", "company": "Juniper Vale Software", "location": "Remote", "area": "Remote", "track": "IT / Cloud", "url": "https://example.com/jobs/9", "posted": "2027-01-03", "deadline": "January 31, 2027", "gradStatus": "unknown", "gradNote": "No graduation rule found. Check the posting." },
+    { "title": "Data Science Intern", "company": "Meridian Insurance", "location": "Orlando, FL", "area": "Florida", "track": "AI / Data", "url": "https://example.com/jobs/10", "posted": "2026-12-20", "gradStatus": "conflict", "gradNote": "Must graduate on or after December 2027." }
+  ]
+}
