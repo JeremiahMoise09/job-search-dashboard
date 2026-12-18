@@ -8,6 +8,7 @@
 - [x] **Phase 4: Spreadsheet app.** Excel-style sheets with editable cells, an Excel export and a desktop icon
 - [x] **Phase 5: Project highlights.** Jobs my current project was planned from are green and listed first
 - [ ] **Phase 6: Daily feed.** n8n saves each morning's leads to the inbox folder
+- [x] **Phase 7: Tailored resumes.** Picks my bullets for each job, paste-in posting, coverage report, PDF for every green job (25 tests). Built 8 PDFs on 2026-12-18. My Home Depot bullets and contact details are still placeholders, so none is ready to send.
 - [x] **"What I learned"** checked and published
 - [x] **My own background and icon**, kept in the private data folder
 

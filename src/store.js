@@ -4,7 +4,7 @@ import { areaOf, clean, companySize, leadKey, normalizeLead } from './leads.js';
 
 export const STATUSES = ['new', 'to_apply', 'applied', 'interview', 'offer', 'closed'];
 const TEXT_FIELDS = ['title', 'company', 'location', 'pay', 'requirements', 'deadline'];
-const EDITABLE = ['status', 'notes', 'applied_on', 'follow_up_on', 'alumni_done', ...TEXT_FIELDS];
+const EDITABLE = ['status', 'notes', 'posting', 'applied_on', 'follow_up_on', 'alumni_done', ...TEXT_FIELDS];
 const LEAD_FIELDS = ['kind', 'company', 'title', 'url', 'location', 'area', 'field', 'size', 'pay', 'fit', 'why',
   'requirements', 'grad_status', 'grad_note', 'deadline', 'posted', 'found', 'source'];
 
@@ -35,6 +35,10 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
     CREATE INDEX IF NOT EXISTS leads_url ON leads (url);
     CREATE TABLE IF NOT EXISTS imported_files (name TEXT PRIMARY KEY, stamp TEXT NOT NULL);
   `);
+  // Added later: the full job posting I paste in, used to tailor a resume.
+  if (!db.prepare('PRAGMA table_info(leads)').all().some(c => c.name === 'posting')) {
+    db.exec("ALTER TABLE leads ADD COLUMN posting TEXT NOT NULL DEFAULT ''");
+  }
 
   const byKey = db.prepare('SELECT id FROM leads WHERE key = ?');
   const byUrl = db.prepare("SELECT id FROM leads WHERE url = ? AND url <> ''");
@@ -80,7 +84,7 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
       if (!EDITABLE.includes(field)) throw new Error(`"${field}" can't be changed`);
       if (field === 'status' && !STATUSES.includes(value)) throw new Error('Unknown status');
       if (field.endsWith('_on') && value !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Dates must look like 2027-01-31');
-      next[field] = field === 'alumni_done' ? Number(Boolean(value)) : TEXT_FIELDS.includes(field) ? clean(value) : String(value).slice(0, 10000);
+      next[field] = field === 'alumni_done' ? Number(Boolean(value)) : TEXT_FIELDS.includes(field) ? clean(value) : String(value).slice(0, field === 'posting' ? 30000 : 10000);
     }
     if (next.title === '' || next.company === '') throw new Error('A job needs a title and a company');
     // The hidden key stays the same, so a job I renamed is still recognized when it is imported again.

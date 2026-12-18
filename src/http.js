@@ -6,13 +6,15 @@ import { join } from 'node:path';
 import { NotFound } from './store.js';
 import { importInbox } from './inbox.js';
 import { buildWorkbook } from './xlsx.js';
-import { labelProjects } from './projects.js';
+import { labelProjects, projectFor } from './projects.js';
+import { planResume, renderResume } from './resume.js';
 
 const PAGES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/sheets.js': ['sheets.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/resume.css': ['resume.css', 'text/css; charset=utf-8'],
   '/icon': ['icon.svg', 'image/svg+xml'],
 };
 // Optional look: my own picture and icon, kept in the private data folder.
@@ -36,7 +38,7 @@ async function readJson(request) {
   try { return JSON.parse(body); } catch { throw new BadRequest('That JSON could not be read'); }
 }
 
-export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme }) {
+export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme, resumeProfile = () => null }) {
   const themed = name => (theme && existsSync(join(theme, name)) ? join(theme, name) : null);
   const withProjects = leads => labelProjects(leads, projects());
   const server = createServer(async (request, response) => {
@@ -68,6 +70,16 @@ export function createApp({ store, inbox, demo = false, openWorkbook, projects =
         return send(200, { file: await openWorkbook(buildWorkbook(withProjects(store.list()))) });
       }
       if (request.method === 'PATCH' && id) return send(200, { lead: withProjects([store.update(id, await readJson(request))])[0] });
+      const resumeId = Number(pathname.match(/^\/resume\/(\d+)$/)?.[1]);
+      if (request.method === 'GET' && resumeId) {
+        const lead = store.get(resumeId);
+        const profile = resumeProfile();
+        const html = profile
+          ? renderResume(profile, lead, planResume(profile, lead, { project: projectFor(lead, projects())?.folder }))
+          : '<!DOCTYPE html><meta charset="utf-8"><title>Resume</title><p>No resume profile yet. Copy sample/resume-profile.json to data/resume/profile.json and fill it in.</p>';
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return response.end(html);
+      }
       if (route === 'GET /theme.css') {
         const content = themed('background.jpg') ? await readFile(new URL('theme.css', PUBLIC)) : '';
         response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });

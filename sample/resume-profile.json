@@ -1,0 +1,34 @@
+{
+  "_note": "Made-up person for the demo and the tests. Copy this to data/resume/profile.json and replace everything with your own true facts.",
+  "name": "Sam Rivera",
+  "contact": ["Miami, FL", "(555) 010-0000", "sam@example.com", "github.com/example"],
+  "education": [
+    { "degree": "Bachelor of Science in Information Technology", "school": "Example State University", "status": "Graduated May 2026" }
+  ],
+  "certifications": ["CompTIA A+", "CompTIA Security+"],
+  "entries": [
+    {
+      "kind": "project",
+      "title": "Home Help Desk Lab",
+      "org": "Home lab",
+      "folder": "home-service-desk-lab",
+      "dates": "Jan 2027",
+      "bullets": [
+        "Used a ticketing system with SLAs to track every request in a home lab, so each problem had an owner and a due time.",
+        "Troubleshot Windows network problems such as a wrong DNS server over Remote Desktop, to get the user working again.",
+        "Reset user accounts in Active Directory and documented each fix in a knowledge base article for the next technician.",
+        "Wrote a PowerShell script that checks DHCP and VPN settings, so common network problems were found in one step."
+      ]
+    },
+    {
+      "kind": "job",
+      "title": "Sales Associate",
+      "org": "Example Hardware Store",
+      "dates": "2024 to present",
+      "bullets": [
+        "Helped customers solve problems with tools and supplies in a busy store, and explained the fix in plain words.",
+        "Handled several customers at once during weekend rushes and still met every pickup deadline."
+      ]
+    }
+  ]
+}

@@ -22,6 +22,7 @@ I have n8n workflows that email me jobs every morning. The emails pile up, and t
 - **Flags graduation dates.** Internships that need a later graduation date are hidden until I ask for them.
 - **Helps me reach alumni.** Each job links to a LinkedIn search for people from my schools and drafts a short message. I send it myself.
 - **Takes jobs by hand.** I can paste a link from LinkedIn or anywhere else.
+- **Builds a resume for each job.** It picks my own bullet points that cover the most keywords for the job's family (help desk or SOC analyst) and the posting I paste in. It follows a recruiter's rules: no skills section, keywords inside bullets, 75% coverage. It lists what is missing instead of making anything up. `npm run resumes` saves a PDF for every green job whose project is done. See [docs/resume-advice.md](docs/resume-advice.md).
 
 It does not scrape LinkedIn or send applications for me.
 
@@ -39,6 +40,8 @@ n8n workflows  ->  JSON files in a folder  ->  Node.js server  ->  SQLite  ->  w
 | `src/projects.js` | Finds which jobs each portfolio project was planned from |
 | `src/store.js` | Reads and writes the SQLite database |
 | `src/xlsx.js` | Builds the Excel file |
+| `src/resume.js` | Picks bullet points and lays out a resume for one job |
+| `scripts/build-resumes.mjs` | Saves resumes as PDF with Edge |
 | `src/http.js` | The API and web server |
 | `public/` | The app itself, in plain HTML, CSS and JavaScript |
 | `public/sheets.js` | The sheets and columns, shared by the app and the Excel file |
@@ -67,6 +70,8 @@ node server.js --demo     # made-up jobs, nothing is saved
 Then open <http://localhost:4170>. To use it for real, run `node server.js`. On Windows, `start-dashboard.cmd` opens it in its own window, and `scripts/add-desktop-shortcut.ps1` adds a desktop icon. To change the folders it reads from, copy `.env.example` to `.env`.
 
 Run the tests with `npm test`.
+
+For resumes, copy `sample/resume-profile.json` to `data/resume/profile.json` and write your own true bullet points. Then use the **Build resume** button on a job, or `npm run resumes` (add `-- --all` to include projects still in progress).
 
 ### File format
 

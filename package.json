@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "demo": "node server.js --demo",
-    "test": "node --test"
+    "test": "node --test",
+    "resumes": "node scripts/build-resumes.mjs"
   }
 }

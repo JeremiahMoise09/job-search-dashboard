@@ -1,6 +1,6 @@
 // Starts the dashboard. "node server.js --demo" uses made-up jobs and saves nothing.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,11 @@ const plans = demo ? here('sample/plans') : process.env.PLANS_DIR;
 const projectFolder = demo ? here('sample/projects') : process.env.PROJECTS_DIR;
 const projects = () => readProjects(plans, projectFolder);
 
-const app = createApp({ store, inbox, demo, openWorkbook, projects, theme: demo ? null : here('data/theme') });
+// My resume facts stay private in data/. Read fresh each time so edits show on the next build.
+const profileFile = demo ? here('sample/resume-profile.json') : here('data/resume/profile.json');
+const resumeProfile = () => (existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null);
+
+const app = createApp({ store, inbox, demo, openWorkbook, projects, resumeProfile, theme: demo ? null : here('data/theme') });
 app.on('error', error => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is busy. The dashboard may already be running: http://localhost:${port}` : error.message);
