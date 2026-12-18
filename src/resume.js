@@ -197,7 +197,7 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
     `<li><span><strong>${esc(e.degree)}</strong>, ${esc(e.school)}</span><span>${esc(e.status)}</span></li>`).join('');
   const certs = profile.certifications?.length ? `<li><span><strong>Certifications:</strong> ${esc(profile.certifications.join(', '))}</span></li>` : '';
   const sections = plan.sections.map(({ title, items }) => `<section><h2>${title}</h2>${items.map(({ entry, bullets }) => `
-    <div class="entry"><div class="line"><span><strong>${esc(entry.title)}</strong>${entry.org ? `, ${esc(entry.org)}` : ''}${entry.link ? ` | ${esc(entry.link)}` : ''}</span><span>${esc(entry.dates)}</span></div>
+    <div class="entry"><div class="line"><span><em>${esc(entry.title)}${entry.org ? `${entry.kind === 'job' ? ' at ' : ', '}${esc(entry.org)}` : ''}</em>${entry.link ? ` | ${esc(entry.link)}` : ''}</span><span>${esc(entry.dates)}</span></div>
     <ul>${bullets.map(b => `<li>${esc(b.text)}</li>`).join('')}</ul></div>`).join('')}</section>`).join('');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(profile.name)} - ${esc(lead.title)} - ${esc(lead.company)}</title>${css}</head>

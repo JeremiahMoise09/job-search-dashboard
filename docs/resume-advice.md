@@ -26,6 +26,10 @@ The rules come from three resume reviews by Headless Headhunter, a corporate rec
 
 **Help desk:** an operating system (Windows, macOS, Linux or Android), degree, customer service, troubleshooting, problem solving, networking, DNS, DHCP, TCP/IP, VPN, multitasking and deadlines, Microsoft 365, Active Directory ("critical"). Bonus: Azure, LAN/WAN, CRM, CompTIA. He also lists the industry, which the builder can't check. The list he shows on screen (read from the video frames) also has Jira on the Microsoft 365 and Active Directory line, and PowerShell and Microsoft Certified Desktop Support as bonuses. The resume he reviews puts the ticketing tools (Jira, ServiceNow) inside a bullet.
 
-**SOC analyst:** degree and certifications, SIEM, network systems, one or two of NIST, ISO, PCI DSS, FERPA, GLBA, GDPR, HIPAA, FTC or privacy laws, security, firewalls, troubleshooting, DNS, MITRE ATT&CK, explaining technical details to non-technical people, threat hunting, threat detection. Bonus: Python, Bash, CI/CD, cloud.
+**SOC analyst:** degree and certifications, SIEM, network systems, one or two of NIST, ISO, PCI DSS, FERPA, GLBA, GDPR, HIPAA, FTC or privacy laws, security, firewalls, troubleshooting, DNS, MITRE ATT&CK, explaining technical details to non-technical people, threat hunting, threat detection. Bonus: Python, Bash, CI/CD, cloud. The same list is on screen in [the SOC video](https://www.youtube.com/watch?v=CCkrnY04XfM) (read from its frames and a Whisper transcript on 2026-12-18). Its other points:
+- "If anything in your resume is implied, it doesn't exist. You have to directly state it." Write for Bob, who can't turn on his monitor.
+- Tool names and numbers are "hot dogs" that bury the "hamburgers" (the keywords). His rewrite of a home-lab bullet: use SIEM, firewalls and MITRE ATT&CK to prevent viruses from impacting a HIPAA- or FTC-compliant system.
+- Education: one line each for the master's, the bachelor's and the certifications. Coursework and activities don't matter; put them at the bottom if at all. The job or project line is italic, not bold.
+- With his method people get about 1 interview per 7 applications (1 in 20 for remote, about 1 in 100 for international applicants).
 
 These lists are his, from postings he read at the time of each video. He updates them every few months, so they will drift.
