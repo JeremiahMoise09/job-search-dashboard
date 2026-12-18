@@ -42,6 +42,7 @@ n8n workflows  ->  JSON files in a folder  ->  Node.js server  ->  SQLite  ->  w
 | `src/xlsx.js` | Builds the Excel file |
 | `src/resume.js` | Picks bullet points and lays out a resume for one job |
 | `scripts/build-resumes.mjs` | Saves resumes as PDF with Edge |
+| `scripts/transcribe-video.mjs` | Opens a YouTube video in its own Edge window and writes down what is said with a local Whisper server |
 | `src/http.js` | The API and web server |
 | `public/` | The app itself, in plain HTML, CSS and JavaScript |
 | `public/sheets.js` | The sheets and columns, shared by the app and the Excel file |
@@ -70,6 +71,8 @@ node server.js --demo     # made-up jobs, nothing is saved
 Then open <http://localhost:4170>. To use it for real, run `node server.js`. On Windows, `start-dashboard.cmd` opens it in its own window, and `scripts/add-desktop-shortcut.ps1` adds a desktop icon. To change the folders it reads from, copy `.env.example` to `.env`.
 
 Run the tests with `npm test`.
+
+To transcribe a video (for example a recruiter's advice), start [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-server` on port 8178, then run `node scripts/transcribe-video.mjs <video id> <output file>`. It records only that video's sound, not other apps, and nothing plays out loud. It takes as long as the video.
 
 For resumes, copy `sample/resume-profile.json` to `data/resume/profile.json` and write your own true bullet points. Then use the **Build resume** button on a job, or `npm run resumes` (add `-- --all` to include projects still in progress).
 
