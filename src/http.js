@@ -38,7 +38,7 @@ async function readJson(request) {
   try { return JSON.parse(body); } catch { throw new BadRequest('That JSON could not be read'); }
 }
 
-export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme, resumeProfile = () => null }) {
+export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme, resumeProfile = () => null, makeResume }) {
   const themed = name => (theme && existsSync(join(theme, name)) ? join(theme, name) : null);
   const withProjects = leads => labelProjects(leads, projects());
   const server = createServer(async (request, response) => {
@@ -68,6 +68,14 @@ export function createApp({ store, inbox, demo = false, openWorkbook, projects =
       if (route === 'POST /api/excel') {
         await readJson(request);
         return send(200, { file: await openWorkbook(buildWorkbook(withProjects(store.list()))) });
+      }
+      const pdfId = Number(pathname.match(/^\/api\/leads\/(\d+)\/resume$/)?.[1]);
+      if (request.method === 'POST' && pdfId) {
+        await readJson(request);
+        const lead = withProjects([store.get(pdfId)])[0];
+        if (!resumeProfile()) throw new BadRequest('No resume profile yet. Copy sample/resume-profile.json to data/resume/profile.json and fill it in.');
+        if (!makeResume) throw new BadRequest('Making PDFs is not set up here');
+        return send(200, await makeResume(lead));
       }
       if (request.method === 'PATCH' && id) return send(200, { lead: withProjects([store.update(id, await readJson(request))])[0] });
       const resumeId = Number(pathname.match(/^\/resume\/(\d+)$/)?.[1]);

@@ -1,11 +1,13 @@
 // Starts the dashboard. "node server.js --demo" uses made-up jobs and saves nothing.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { localDate, openStore } from './src/store.js';
-import { readProjects } from './src/projects.js';
+import { labelProjects, projectFor, readProjects } from './src/projects.js';
+import { importInbox } from './src/inbox.js';
+import { buildMissing, saveResume } from './src/resume-files.js';
 import { createApp } from './src/http.js';
 
 const here = name => fileURLToPath(new URL(name, import.meta.url));
@@ -26,9 +28,13 @@ function openWorkbook(content) {
   const name = `Job Search ${localDate()} ${time}.xlsx`;
   const file = join(excelFolder, name);
   writeFileSync(file, content);
+  openFile(file);
+  return name;
+}
+function openFile(file) {
+  if (process.env.NO_OPEN) return; // for tests: don't pop files open on the screen
   const opener = { win32: 'explorer.exe', darwin: 'open' }[process.platform] ?? 'xdg-open';
   spawn(opener, [file], { detached: true, stdio: 'ignore' }).on('error', error => console.error(error.message)).unref();
-  return name;
 }
 
 // Read fresh every time, so the highlights follow my plans and PROGRESS.md files.
@@ -40,7 +46,31 @@ const projects = () => readProjects(plans, projectFolder);
 const profileFile = demo ? here('sample/resume-profile.json') : here('data/resume/profile.json');
 const resumeProfile = () => (existsSync(profileFile) ? JSON.parse(readFileSync(profileFile, 'utf8')) : null);
 
-const app = createApp({ store, inbox, demo, openWorkbook, projects, resumeProfile, theme: demo ? null : here('data/theme') });
+// "Make resume PDF": save the tailored resume for one job and open it.
+const resumeFolder = demo ? join(tmpdir(), 'job-search-demo-resumes') : here('data/resumes');
+async function makeResume(lead) {
+  const r = await saveResume({ profile: resumeProfile(), lead, project: projectFor(lead, projects())?.folder, outDir: resumeFolder });
+  if (r.pdf.startsWith('PDF saved')) openFile(r.pdfFile);
+  return { name: r.name, pdf: r.pdf, family: r.family, coverage: r.coverage, missing: r.missing, hasPosting: r.hasPosting };
+}
+
+// Automatic: every 30 minutes, take in new jobs from the inbox (n8n puts them there) and make a PDF for
+// every green job that has none, or whose PDF is older than my last profile change.
+let building = false;
+async function autoResumes() {
+  if (demo || building || !existsSync(profileFile)) return;
+  building = true;
+  try {
+    const imported = importInbox(store, inbox);
+    const made = await buildMissing({ profile: resumeProfile(), profileTime: statSync(profileFile).mtimeMs,
+      leads: labelProjects(store.list(), projects()), projects: projects(), outDir: resumeFolder, projectFor });
+    if (imported.added || made.length) console.log(`${new Date().toTimeString().slice(0, 5)} took in ${imported.added} new jobs, made ${made.length} resumes${made.map(r => `\n  ${r.name}: ${r.coverage}%, ${r.pdf}`).join('')}`);
+  } catch (error) { console.error(`Automatic resumes: ${error.message}`); }
+  building = false;
+}
+if (!demo) { setTimeout(autoResumes, 60_000); setInterval(autoResumes, 30 * 60_000); }
+
+const app = createApp({ store, inbox, demo, openWorkbook, projects, resumeProfile, makeResume, theme: demo ? null : here('data/theme') });
 app.on('error', error => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is busy. The dashboard may already be running: http://localhost:${port}` : error.message);

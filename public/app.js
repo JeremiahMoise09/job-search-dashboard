@@ -81,6 +81,19 @@ async function save(id, changes, { remember = true } = {}) {
   } catch (error) { toast(error.message); return null; }
 }
 
+// Saves the tailored resume as a PDF in data/resumes and opens it.
+async function makePdf(id, button) {
+  const result = $('pdf-result');
+  button.disabled = true; button.textContent = 'Making the PDF…'; result.textContent = '';
+  try {
+    const r = await api(`/api/leads/${id}/resume`, 'POST', {});
+    result.textContent = `${r.pdf}. ${r.coverage}% of the ${r.family.toLowerCase()} keywords (a recruiter wants 75%).`
+      + (r.missing.length ? ` Missing: ${r.missing.join(', ')}. Add a bullet only if you have really done it.` : '')
+      + (r.hasPosting ? '' : ' Paste the full posting above for a closer match.');
+  } catch (error) { result.textContent = error.message; }
+  button.disabled = false; button.textContent = 'Make resume PDF';
+}
+
 async function undo() {
   const last = undoStack.pop();
   if (!last) return;
@@ -391,7 +404,9 @@ function renderDetail() {
       el('p', {}, 'Paste the full posting here for a closer match. It is saved when you click away.'),
       el('textarea', { value: l.posting ?? '', 'aria-label': 'Full job posting', rows: 5,
         onchange: e => save(l.id, { posting: e.target.value }) }),
-      el('div', { className: 'actions' }, outside('link', `/resume/${l.id}`, 'Build resume'))),
+      el('div', { className: 'actions' }, outside('link', `/resume/${l.id}`, 'Build resume'),
+        el('button', { onclick: e => makePdf(l.id, e.target) }, 'Make resume PDF')),
+      el('p', { className: 'pdf-result', id: 'pdf-result', 'aria-live': 'polite' })),
     l.grad_status !== 'conflict' && block('Graduation rule', l.grad_note),
     block('My notes', l.notes),
     el('div', { className: 'alumni' },

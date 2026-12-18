@@ -22,7 +22,7 @@ I have n8n workflows that email me jobs every morning. The emails pile up, and t
 - **Flags graduation dates.** Internships that need a later graduation date are hidden until I ask for them.
 - **Helps me reach alumni.** Each job links to a LinkedIn search for people from my schools and drafts a short message. I send it myself.
 - **Takes jobs by hand.** I can paste a link from LinkedIn or anywhere else.
-- **Builds a resume for each job.** It picks my own bullet points that cover the most keywords for the job's family (help desk or SOC analyst) and the posting I paste in. It follows a recruiter's rules: no skills section, keywords inside bullets, 75% coverage. It lists what is missing instead of making anything up. `npm run resumes` saves a PDF for every green job whose project is done. See [docs/resume-advice.md](docs/resume-advice.md).
+- **Builds a resume for each job.** It picks my own bullet points that cover the most keywords for the job's family (help desk or SOC analyst) and the posting I paste in. It follows a recruiter's rules: no skills section, keywords inside bullets, 75% coverage. It lists what is missing instead of making anything up. The **Make resume PDF** button saves and opens one job's PDF, and while the app is open it makes PDFs on its own every 30 minutes for green jobs that have none. `npm run resumes` saves a PDF for every green job whose project is done. See [docs/resume-advice.md](docs/resume-advice.md).
 
 It does not scrape LinkedIn or send applications for me.
 
@@ -41,7 +41,8 @@ n8n workflows  ->  JSON files in a folder  ->  Node.js server  ->  SQLite  ->  w
 | `src/store.js` | Reads and writes the SQLite database |
 | `src/xlsx.js` | Builds the Excel file |
 | `src/resume.js` | Picks bullet points and lays out a resume for one job |
-| `scripts/build-resumes.mjs` | Saves resumes as PDF with Edge |
+| `src/resume-files.js` | Saves one job's resume as HTML, PDF (Edge) and a report; builds missing ones |
+| `scripts/build-resumes.mjs` | Saves resumes for the green jobs from the command line |
 | `scripts/transcribe-video.mjs` | Opens a YouTube video in its own Edge window and writes down what is said with a local Whisper server |
 | `scripts/capture-frames.mjs` | Saves a picture each time a YouTube video's screen changes, so what is shown (like a resume) can be read |
 | `scripts/video-notes.mjs` | Lines up each captured picture with what was said while it was on screen, plus the text read from it (tesseract.js) |
@@ -78,7 +79,7 @@ To transcribe a video (for example a recruiter's advice), start [whisper.cpp](ht
 
 To see what a video shows, run `node scripts/capture-frames.mjs <video id> <folder>`. It opens the video muted, jumps through it every 4 seconds (`--every 5` to change), and saves a full-size JPEG only when the picture changed (`--change 0.12` = 12%). A 34-minute video took about 4 minutes. Then `node scripts/video-notes.mjs <folder> <transcript file>` writes `video-notes.md` in that folder: for each picture, what was said and the new text on screen. Reading 73 pictures took about 3 minutes the first time; the text is cached. This is the only script that needs `npm install` (for tesseract.js); the app itself still uses no packages.
 
-For resumes, copy `sample/resume-profile.json` to `data/resume/profile.json` and write your own true bullet points. Then use the **Build resume** button on a job, or `npm run resumes` (add `-- --all` to include projects still in progress).
+For resumes, copy `sample/resume-profile.json` to `data/resume/profile.json` and write your own true bullet points. Then use **Build resume** or **Make resume PDF** on a job, or `npm run resumes` (add `-- --all` to include projects still in progress).
 
 ### File format
 

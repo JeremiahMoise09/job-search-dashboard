@@ -1,6 +1,6 @@
 # Resume builder roadmap
 
-The plan for turning the resume builder into one button in the Job Search app. Written 2026-12-18. Steps are in order; nothing below "Done" is built yet.
+The plan for turning the resume builder into one button in the Job Search app. Written 2026-12-18. Steps are in order. Steps 1, 5, 6 and 7 were built on 2026-12-18; 2, 3 and 4 are not.
 
 ## Done
 
@@ -11,13 +11,13 @@ The plan for turning the resume builder into one button in the Job Search app. W
 
 ## Next, in order
 
-1. **Read more videos.** For each video you link: transcribe, capture frames, make notes (about 40 min for a 34-min video, mostly the transcript). Add each "Qualifications for a ..." list as a job family in `src/resume.js`, with the video as its source. Not tested on any video but this one.
+1. **(Built) Read more videos.** For each video you link: transcribe, capture frames, make notes (about 40 min for a 34-min video, mostly the transcript). Add each "Qualifications for a ..." list as a job family in `src/resume.js`, with the video as its source. Done for 2 videos so far (IT support, SOC analyst). The `/resume` skill runs these steps.
 2. **Move job families to a data file** (`data/advice/families.json` or `src/families.json`) so a new video adds a family without code changes.
 3. **Import my real resume.** You give a .docx or .pdf. Word: the `mammoth` package (what markitdown uses). PDF: Edge or `pdfjs-dist`. Scanned: tesseract.js. The result is a draft `data/resume/profile.json` that you check line by line. Nothing is sent online.
 4. **Bullet helper (AI, optional).** For a missing keyword, suggest a rewording of one of my real bullets. Uses a local Ollama model, so no keys and no cost. It never adds a skill I don't have; every suggestion waits for my OK. Needs the Ollama test first.
-5. **One click in the app.** Next to each job: "Make resume PDF". It runs the builder for that job, saves the PDF in `data/resumes/`, and shows the coverage and missing keywords in the panel.
-6. **Claude Code skill `/resume`.** For the parts that need judgment: "I finished project X" (add its bullets to my profile and rebuild for the jobs it proves me for), "fix the bullets for job 12", "read this video" (runs step 1).
-7. **n8n (only if wanted).** When the Daily Scout adds a green job, build its resume automatically. Needs Phase 6 (daily feed) first. The app runs on this PC, so a cloud n8n can't call it directly; not confirmed.
+5. **(Built) One click in the app.** Details panel > "Make resume PDF": saves the PDF in `data/resumes/`, opens it, and shows the coverage and missing keywords. Tested in the demo app (Edge, 2 seconds).
+6. **(Built) Claude Code skill `/resume`** (`C:\Users\justi\.claude\skills\resume\SKILL.md`). For the parts that need judgment: "I finished project X" (add its bullets to my profile and rebuild for the jobs it proves me for), "fix the bullets for job 12", "read this video" (runs step 1).
+7. **(Built) Automatic resumes.** n8n already drops new jobs in the app's inbox, so no new workflow was needed. While the app is open, every 30 minutes it takes in new jobs and makes a PDF for each green job that has none, or whose PDF is older than my last profile change. Only works while the app is running. The Job Scout's own inbox save is still an unpublished draft, so today only the Internship Scout feeds it.
 
 ## When to use what (once built)
 

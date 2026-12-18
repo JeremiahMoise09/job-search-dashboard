@@ -9,8 +9,8 @@
 - [x] **Phase 5: Project highlights.** Jobs my current project was planned from are green and listed first
 - [ ] **Phase 6: Daily feed.** n8n saves each morning's leads to the inbox folder
 - [x] **Phase 7: Tailored resumes.** Picks my bullets for each job, paste-in posting, coverage report, PDF for every green job (25 tests). Built 8 PDFs on 2026-12-18. My Home Depot bullets and contact details are still placeholders, so none is ready to send.
-- [x] **Phase 8: Learn from videos.** Transcript (Whisper), pictures (capture-frames), both lined up with OCR text (video-notes, tesseract.js). Done for one Headless Headhunter video on 2026-12-18; its on-screen keywords added. Other videos not tried.
-- [ ] **Phase 9: One-click resumes.** Steps and order in [docs/resume-roadmap.md](docs/resume-roadmap.md). Waiting on my real resume and more video links.
+- [x] **Phase 8: Learn from videos.** Transcript (Whisper), pictures (capture-frames), both lined up with OCR text (video-notes, tesseract.js). Done for two Headless Headhunter videos on 2026-12-18 (IT support, SOC analyst); on-screen keywords added.
+- [x] **Phase 9: One-click resumes** (2026-12-18). "Make resume PDF" button, automatic PDFs for green jobs every 30 minutes while the app is open, `/resume` skill. 28 tests; button clicked in the demo app. Not tested: the 30-minute run with real n8n jobs. Steps 2 to 4 of [docs/resume-roadmap.md](docs/resume-roadmap.md) are not built.
 - [x] **"What I learned"** checked and published
 - [x] **My own background and icon**, kept in the private data folder
 

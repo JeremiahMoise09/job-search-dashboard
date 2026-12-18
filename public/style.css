@@ -117,3 +117,5 @@ dialog input, dialog select { width: 100%; color: var(--ink); }
   footer { flex-wrap: wrap; gap: 4px 12px; }
   #count { padding: 2px 14px 6px; margin-left: 0; }
 }
+.pdf-result { margin: 6px 0 0; }
+.pdf-result:empty { display: none; }
