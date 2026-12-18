@@ -1,5 +1,6 @@
 // Opens a YouTube video in its own Edge window and writes down what is said, using the local Whisper server.
-//   node scripts/transcribe-video.mjs <video id or URL> [output file]
+//   node scripts/transcribe-video.mjs <video id or URL> [output file] [--start 28:00] [--append]
+//   --start begins partway in, and --append adds to the file instead of starting it over.
 // How: Edge starts with its own profile and a debugging port. A small script in the page sends the video's
 // sound into a Web Audio graph that is never connected to the speakers, so only this video is captured
 // (not other apps) and nothing plays out loud. The sound comes out as 16 kHz samples, is cut into
@@ -13,7 +14,12 @@ import { dirname, join, resolve } from 'node:path';
 const input = process.argv[2];
 const id = input?.match(/(?:v=|youtu\.be\/|^)([\w-]{11})(?:\b|$)/)?.[1];
 if (!id) { console.error('Give a YouTube video id or link.'); process.exit(1); }
-const outFile = resolve(process.argv[3] ?? `transcript-${id}.txt`);
+const flags = process.argv.slice(2);
+const positional = flags.filter((a, i) => !a.startsWith('--') && flags[i - 1] !== '--start');
+const outFile = resolve(positional[1] ?? `transcript-${id}.txt`);
+const startText = flags[flags.indexOf('--start') + 1];
+const START = flags.includes('--start') ? startText.split(':').reduce((t, n) => t * 60 + Number(n), 0) : 0;
+if (Number.isNaN(START)) { console.error('Write --start like 28:00'); process.exit(1); }
 const WHISPER = process.env.WHISPER_URL ?? 'http://127.0.0.1:8178/inference';
 const PORT = 9333 + Math.floor(Math.random() * 500);
 const RATE = 16000;
@@ -26,7 +32,7 @@ const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);
 const profile = mkdtempSync(join(tmpdir(), 'transcribe-edge-'));
 const browser = spawn(edge, [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`, '--remote-allow-origins=*',
   '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--new-window',
-  `https://www.youtube.com/watch?v=${id}`], { stdio: 'ignore' });
+  `https://www.youtube.com/watch?v=${id}${START ? `&t=${START}s` : ''}`], { stdio: 'ignore' });
 
 let target;
 for (let i = 0; i < 60 && !target; i++) {
@@ -84,8 +90,9 @@ const TAKE = `(() => {
   const tx = window.__tx, video = document.querySelector('video.html5-main-video') || document.querySelector('video');
   const player = document.getElementById('movie_player');
   const ad = !!(player && player.classList.contains('ad-showing'));
+  if (!ad && video && ${START} && video.currentTime < ${START} - 5 && !tx.jumped) { video.currentTime = ${START}; tx.jumped = true; }
   if (ad) { const skip = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern'); if (skip) skip.click(); }
-  else if (video && video.paused && !video.ended) video.play().catch(() => {});
+  if (video && video.paused && !video.ended) video.play().catch(() => {}); // ads can stall paused too
   let total = 0; for (const c of tx.chunks) total += c.length;
   const all = new Int16Array(total); let o = 0; for (const c of tx.chunks) { all.set(c, o); o += c.length; }
   const at = tx.at; tx.chunks = []; tx.at = null;
@@ -164,9 +171,9 @@ for (let i = 0; i < 120 && ready !== 'ready' && ready !== 'already'; i++) {
 }
 if (ready !== 'ready' && ready !== 'already') { console.error(`Could not reach the video: ${ready}`); await closeEdge(); process.exit(1); }
 
-writeFileSync(outFile, '');
+if (!flags.includes('--append')) writeFileSync(outFile, '');
 log(`Recording ${id} into ${outFile}`);
-let lastProgress = Date.now(), lastTime = -1;
+let lastProgress = Date.now(), lastTime = -1, reloads = 0, firstTitle = '';
 while (true) {
   await sleep(4000);
   try { info = await run(TAKE); } catch (error) {
@@ -176,10 +183,14 @@ while (true) {
   }
   // YouTube sometimes reloads the page right after it opens. Attach again.
   if (info.missing) { log(`page reloaded, attaching again: ${await run(PAGE).catch(e => e.message)}`); continue; }
+  // YouTube plays the next video on its own when this one ends.
+  if (!firstTitle && info.title && !info.ad) firstTitle = info.title;
+  if (firstTitle && info.title && info.title !== firstTitle) { log(`YouTube moved on to "${info.title}", stopping`); break; }
   if (info.ads > adNotes) { log('ad playing, skipped its sound'); adNotes = info.ads; }
   const samples = new Int16Array(Uint8Array.from(Buffer.from(info.pcm, 'base64')).buffer);
   if (samples.length) {
-    if (length === 0) startAt = info.at ?? info.time;
+    // Where this stretch started: the video's time now, minus the sound collected since the last look.
+    if (length === 0) startAt = Math.max(0, info.time - samples.length / RATE);
     if (length + samples.length > buffer.length) { const bigger = new Int16Array((length + samples.length) * 2); bigger.set(buffer.subarray(0, length)); buffer = bigger; }
     buffer.set(samples, length); length += samples.length;
   }
@@ -189,8 +200,15 @@ while (true) {
     buffer.copyWithin(0, cut, length); length -= cut; startAt += cut / RATE;
   }
   if (info.time !== lastTime) { lastTime = info.time; lastProgress = Date.now(); }
-  if (info.ended || (info.duration && info.time >= info.duration - 0.3)) { log('video ended'); break; }
-  if (Date.now() - lastProgress > 120_000) { log('video stopped moving for 2 minutes, giving up'); break; }
+  if (info.ended || (info.duration && info.time >= info.duration - 0.3 && !info.ad)) { log('video ended'); break; }
+  // A frozen ad or video: reload the page (it picks up where the transcript is) and attach again.
+  if (Date.now() - lastProgress > 30_000) {
+    if (++reloads > 3) { log('video stayed frozen after 3 reloads, giving up'); break; }
+    const resumeAt = Math.max(START, Math.floor(startAt + length / RATE));
+    log(`video froze for 30 seconds, reloading at ${stamp(resumeAt)} (try ${reloads} of 3)`);
+    await run(`location.href = 'https://www.youtube.com/watch?v=${id}&t=${resumeAt}s'`).catch(() => {});
+    lastProgress = Date.now();
+  }
 }
 if (length > RATE / 2) transcribe(buffer.slice(0, length), startAt);
 await busy;
