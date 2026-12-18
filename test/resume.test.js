@@ -59,3 +59,12 @@ test('saves a pasted posting and uses it', () => {
   assert.ok(plan.hasPosting);
   assert.ok(plan.needed.includes('SIEM') && plan.needed.includes('Compliance'));
 });
+
+test('software engineer intern family: any one language counts, security titles stay SOC', () => {
+  assert.equal(familyOf('Software Engineer Intern').name, 'Software engineer intern');
+  assert.equal(familyOf('Backend Developer').name, 'Software engineer intern');
+  assert.equal(familyOf('Security Engineer').name, 'SOC analyst');
+  const found = keywordsIn('Built a REST API in C# with SQL and fixed code review feedback with my team');
+  for (const k of ['Programming language', 'APIs', 'SQL', 'Taking feedback', 'Teamwork']) assert.ok(found.has(k), k);
+  assert.ok(!keywordsIn('Go to the store').has('Go'));
+});

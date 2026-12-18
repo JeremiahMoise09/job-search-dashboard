@@ -22,7 +22,7 @@ I have n8n workflows that email me jobs every morning. The emails pile up, and t
 - **Flags graduation dates.** Internships that need a later graduation date are hidden until I ask for them.
 - **Helps me reach alumni.** Each job links to a LinkedIn search for people from my schools and drafts a short message. I send it myself.
 - **Takes jobs by hand.** I can paste a link from LinkedIn or anywhere else.
-- **Builds a resume for each job.** It picks my own bullet points that cover the most keywords for the job's family (help desk or SOC analyst) and the posting I paste in. It follows a recruiter's rules: no skills section, keywords inside bullets, 75% coverage. It lists what is missing instead of making anything up. The **Make resume PDF** button saves and opens one job's PDF, and while the app is open it makes PDFs on its own every 30 minutes for green jobs that have none. `npm run resumes` saves a PDF for every green job whose project is done. See [docs/resume-advice.md](docs/resume-advice.md).
+- **Builds a resume for each job.** It picks my own bullet points that cover the most keywords for the job's family (help desk, SOC analyst or software engineer intern) and the posting I paste in. It follows a recruiter's rules: no skills section, keywords inside bullets, 75% coverage. It lists what is missing instead of making anything up. The **Make resume PDF** button saves and opens one job's PDF, and while the app is open it makes PDFs on its own every 30 minutes for green jobs that have none. `npm run resumes` saves a PDF for every green job whose project is done. See [docs/resume-advice.md](docs/resume-advice.md).
 
 It does not scrape LinkedIn or send applications for me.
 

@@ -41,10 +41,18 @@ export const TERMS = [
   term('Threat hunting', 'threat hunting'), term('Threat detection', 'threat detection', 'detect(?:s|ed|ion)?'),
   term('Incident response', 'incident response', 'incidents?'), term('Phishing', 'phishing'),
   term('Cloud', 'cloud', 'aws', 'gcp'), term('CI/CD', 'ci/cd'), term('Spanish', 'spanish', 'bilingual'),
+  // Software engineer intern list (on screen in the internship video).
+  term('Java', 'java'), term('C++', 'c\\+\\+'), term('Go', 'golang', 'go(?= (?:code|service|backend|api))'),
+  term('TypeScript', 'typescript'), term('JavaScript', 'javascript', 'js'), term('HTML', 'html'), term('CSS', 'css'),
+  term('APIs', 'apis?', 'rest(?:ful)?', 'endpoints?'), term('AI', 'ai', 'llms?', 'machine learning', 'artificial intelligence'),
+  term('Teamwork', 'team(?:s|work|mates?)?', 'collaborat(?:e|ed|ing|ion)', 'worked with others', 'pair(?:ed)? programming'),
+  term('Taking feedback', 'feedback', 'code reviews?', 'criticism', 'review(?:ed)? comments'),
 ];
 
 // "Operating systems" counts any one of them, the way the recruiter does.
 const ANY_OS = ['Windows', 'macOS', 'Linux', 'Android', 'iOS'];
+// "A programming language" counts any one from the internship list, as he shows it.
+const ANY_LANGUAGE = ['Java', 'C++', 'Go', 'TypeScript', 'JavaScript', 'Python', 'C#'];
 
 // Keyword lists for each job family, from the recruiter's own lists in the videos.
 export const FAMILIES = [
@@ -55,6 +63,13 @@ export const FAMILIES = [
     core: ['Degree', 'Certifications', 'SIEM', 'Networking', 'Compliance', 'Security', 'Firewalls', 'Troubleshooting', 'DNS',
       'MITRE ATT&CK', 'Explaining to non-technical people', 'Threat hunting', 'Threat detection'],
     bonus: ['Python', 'Bash', 'CI/CD', 'Cloud'],
+  },
+  {
+    name: 'Software engineer intern',
+    title: /\bsoftware\b|\bdeveloper\b|\bswe\b|full[- ]?stack|back[- ]?end|front[- ]?end|programm(?:er|ing)/i,
+    source: 'https://www.youtube.com/watch?v=hy1zVyZSPcI',
+    core: ['Degree', 'Programming language', 'SQL', 'APIs', 'Cloud', 'AI', 'Teamwork', 'Taking feedback'],
+    bonus: ['HTML', 'CSS', 'Certifications'],
   },
   {
     name: 'Help desk',
@@ -72,6 +87,7 @@ export const familyOf = title => FAMILIES.find(f => f.title.test(title ?? ''));
 export function keywordsIn(text) {
   const found = new Set(TERMS.filter(t => t.re.test(text ?? '')).map(t => t.name));
   if (ANY_OS.some(os => found.has(os))) found.add('Operating systems');
+  if (ANY_LANGUAGE.some(l => found.has(l))) found.add('Programming language');
   return found;
 }
 

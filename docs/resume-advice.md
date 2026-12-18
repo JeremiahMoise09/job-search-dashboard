@@ -32,4 +32,10 @@ The rules come from three resume reviews by Headless Headhunter, a corporate rec
 - Education: one line each for the master's, the bachelor's and the certifications. Coursework and activities don't matter; put them at the bottom if at all. The job or project line is italic, not bold.
 - With his method people get about 1 interview per 7 applications (1 in 20 for remote, about 1 in 100 for international applicants).
 
+**Software engineer intern** ([video](https://www.youtube.com/watch?v=hy1zVyZSPcI), on screen and in a Whisper transcript, 2026-12-18): degree; one of Java, C++, Go, TypeScript (JavaScript, HTML, CSS), Python or C# ("doesn't really matter which one"); SQL, APIs, cloud, AI; the ability to work with others; takes direction and criticism. He calls the last two "the most critical part ... almost more than the tech itself". Other points:
+- An intern's job is "to do what your manager tells you and learn". A resume that sounds too impressive suggests an ego, and "if they think they cannot direct you, they are going to reject you".
+- His example bullet: met weekly with the hiring manager to go over my code in Python, SQL and an AWS environment, so it was ready before the next weekly meeting.
+- The only numbers a resume needs are dates (sales and leadership roles are the exception). "Numbers do not make impact. Context to Bob makes impact."
+- Use the same plain format; only job hoppers and VP-level managers should use something else.
+
 These lists are his, from postings he read at the time of each video. He updates them every few months, so they will drift.

@@ -11,7 +11,7 @@ The plan for turning the resume builder into one button in the Job Search app. W
 
 ## Next, in order
 
-1. **(Built) Read more videos.** For each video you link: transcribe, capture frames, make notes (about 40 min for a 34-min video, mostly the transcript). Add each "Qualifications for a ..." list as a job family in `src/resume.js`, with the video as its source. Done for 2 videos so far (IT support, SOC analyst). The `/resume` skill runs these steps.
+1. **(Built) Read more videos.** For each video you link: transcribe, capture frames, make notes (about 40 min for a 34-min video, mostly the transcript). Add each "Qualifications for a ..." list as a job family in `src/resume.js`, with the video as its source. Done for 3 videos (IT support, SOC analyst, software engineer intern). The `/resume` skill runs these steps.
 2. **Move job families to a data file** (`data/advice/families.json` or `src/families.json`) so a new video adds a family without code changes.
 3. **Import my real resume.** You give a .docx or .pdf. Word: the `mammoth` package (what markitdown uses). PDF: Edge or `pdfjs-dist`. Scanned: tesseract.js. The result is a draft `data/resume/profile.json` that you check line by line. Nothing is sent online.
 4. **Bullet helper (AI, optional).** For a missing keyword, suggest a rewording of one of my real bullets. Uses a local Ollama model, so no keys and no cost. It never adds a skill I don't have; every suggestion waits for my OK. Needs the Ollama test first.
