@@ -24,7 +24,7 @@ The rules come from three resume reviews by Headless Headhunter, a corporate rec
 
 ## Keyword lists
 
-**Help desk:** an operating system (Windows, macOS, Linux or Android), degree, customer service, troubleshooting, problem solving, networking, DNS, DHCP, TCP/IP, VPN, multitasking and deadlines, Microsoft 365, Active Directory ("critical"). Bonus: Azure, LAN/WAN, CRM, CompTIA. He also lists the industry, which the builder can't check.
+**Help desk:** an operating system (Windows, macOS, Linux or Android), degree, customer service, troubleshooting, problem solving, networking, DNS, DHCP, TCP/IP, VPN, multitasking and deadlines, Microsoft 365, Active Directory ("critical"). Bonus: Azure, LAN/WAN, CRM, CompTIA. He also lists the industry, which the builder can't check. The list he shows on screen (read from the video frames) also has Jira on the Microsoft 365 and Active Directory line, and PowerShell and Microsoft Certified Desktop Support as bonuses. The resume he reviews puts the ticketing tools (Jira, ServiceNow) inside a bullet.
 
 **SOC analyst:** degree and certifications, SIEM, network systems, one or two of NIST, ISO, PCI DSS, FERPA, GLBA, GDPR, HIPAA, FTC or privacy laws, security, firewalls, troubleshooting, DNS, MITRE ATT&CK, explaining technical details to non-technical people, threat hunting, threat detection. Bonus: Python, Bash, CI/CD, cloud.
 

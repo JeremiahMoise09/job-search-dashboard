@@ -30,6 +30,7 @@ export const TERMS = [
   term('Escalation', 'escalat(?:e|ed|es|ing|ion)'),
   term('Explaining to non-technical people', 'non-?technical', 'plain (?:language|words)'),
   term('Virtual machines', 'virtual machines?', 'vms?', 'virtualbox', 'hyper-v'),
+  term('Microsoft certification', 'microsoft certified', 'md-102', 'modern desktop administrator'),
   term('PowerShell', 'powershell'), term('Python', 'python'), term('Bash', 'bash'), term('Docker', 'docker'),
   term('SQL', 'sql', 'sqlite', 'mysql', 'postgres(?:ql)?'), term('Node.js', 'node(?:\\.js)?'), term('C#', 'c#'),
   term('Automation', 'automat(?:e|ed|es|ing|ion|ions)', 'n8n'),
@@ -60,8 +61,9 @@ export const FAMILIES = [
     title: /.*/, // The default: IT support, service desk, technician and the like.
     source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI',
     core: ['Operating systems', 'Degree', 'Customer service', 'Troubleshooting', 'Problem solving', 'Networking', 'DNS', 'DHCP',
-      'TCP/IP', 'VPN', 'Multitasking', 'Deadlines', 'Microsoft 365', 'Active Directory'],
-    bonus: ['Azure', 'LAN/WAN', 'CRM', 'Certifications'],
+      'TCP/IP', 'VPN', 'Multitasking', 'Deadlines', 'Microsoft 365', 'Active Directory', 'Ticketing system'],
+    // Ticketing (he names Jira), PowerShell and the Microsoft desktop certificate come from the list shown on screen.
+    bonus: ['Azure', 'LAN/WAN', 'CRM', 'Certifications', 'PowerShell', 'Microsoft certification'],
   },
 ];
 
