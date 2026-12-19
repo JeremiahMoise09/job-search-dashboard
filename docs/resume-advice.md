@@ -69,7 +69,7 @@ Read from YouTube's automatic captions (Firecrawl) and checked against frames. M
 - Hot dogs for interns: Go, MongoDB/NoSQL, Kubernetes, Jira, GitLab, Flask. Git is fine.
 - Model bullet: used Git to manage code changes in weekly Agile meetings with my manager to discuss feedback on my code, applying the changes in the next sprint.
 
-**AI / ML engineer intern:** degree; basic software engineering (language, SQL, APIs, cloud); basic AI (machine learning, RAG, GenAI, agentic AI, tools like PyTorch, scikit-learn, pandas, Pydantic); explaining technical ideas to non-technical people ("one of the most important things"); working with others; taking direction and criticism. The machine learning engineer list adds CI/CD, Databricks, Git and the scale of what you built. Write "machine learning", not "ML". Certifications don't help for these roles.
+**AI / ML engineer intern** (on screen at 0:35): degree; basic software engineering (Python or Java, TypeScript, JavaScript, React, SQL, Git, cloud, APIs); basic AI (AI, ML, RAG, GenAI, agentic AI, AI tools such as ChatGPT, Claude or GitHub Copilot, LangGraph or LangChain); explaining technical ideas to non-technical people ("one of the most important things"); working with others; taking direction and criticism. The machine learning engineer list adds CI/CD, Databricks, Git and the scale of what you built. Write "machine learning", not "ML". Certifications don't help for these roles.
 
 **Data science intern:** the data scientist list plus teamwork and taking direction. **Data analyst:** the same list as the IT support video.
 
