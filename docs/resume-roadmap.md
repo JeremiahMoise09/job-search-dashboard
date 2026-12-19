@@ -33,7 +33,7 @@ The plan for turning the resume builder into one button in the Job Search app. W
 - **video-analyzer:** describes each picture with the notes from earlier pictures, then summarizes all of them together with the transcript. A local vision model could do the same for step 1. Its keyframe test is the mean gray-level difference, like ours.
 - **PySceneDetect:** an "adaptive" threshold (compared with a rolling average) ignores steady motion like a talking head. That would beat our fixed 12%.
 - **screenpipe:** skips unchanged frames with a quick hash before comparing them, and compares at 1/4 size. OCR always runs on the full picture.
-- **tesseract.js:** can read only part of a picture (`rectangle`). Reading the left list and the resume separately would stop their lines from mixing.
+- **tesseract.js:** can read only part of a picture (`rectangle`). **Used since 2026-12-18:** video-notes reads his list panel and the resume separately, and lists each "Qualifications for a ..." panel with its time at the top of the notes.
 - **whisperX:** exact word times (needs Python and a GPU). Our whisper-server's `verbose_json` gives words but no times, so cutting 10-second pieces is the simpler way to finer timing.
 - **markitdown:** uses `mammoth` for Word files, which also exists for Node (step 3).
 - **yt-dlp, PaddleOCR, tesseract (C++), Director:** not needed. yt-dlp downloads videos, PaddleOCR needs Python, Director needs the VideoDB cloud service.
