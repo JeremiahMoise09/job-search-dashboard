@@ -234,6 +234,10 @@ export function planResume(profile, lead, { project = '' } = {}) {
 }
 
 // The resume page. "styles" is either a stylesheet URL or the CSS itself (for a saved file).
+// Never print a home address: drop contact parts that look like a street address, a city/state line or a ZIP code.
+const ADDRESS = /\d+\s+\w+.*\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|ct|court|way|pl|place|ter|terrace|apt|unit|suite)\b|^\[?city\]?,|^[A-Z][a-z]+(?: [A-Z][a-z]+)*,\s*[A-Z]{2}\b|\b\d{5}(?:-\d{4})?\b/i;
+export const safeContact = contact => (contact ?? []).filter(c => !ADDRESS.test(c));
+
 export function renderResume(profile, lead, plan, { styles = '/resume.css', report = true } = {}) {
   const css = !styles.includes('{') ? `<link rel="stylesheet" href="${esc(styles)}">` : `<style>${styles}</style>`;
   const list = items => items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '<p>None.</p>';
@@ -257,7 +261,7 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
 <html lang="en"><head><meta charset="utf-8"><title>${esc(profile.name)} - ${esc(lead.title)} - ${esc(lead.company)}</title>${css}</head>
 <body>${reportHtml}
 <main class="resume">
-  <header><h1>${esc(profile.name)}</h1><p>${(profile.contact ?? []).map(esc).join(' | ')}</p></header>
+  <header><h1>${esc(profile.name)}</h1><p>${safeContact(profile.contact).map(esc).join(' | ')}</p></header>
   <section><h2>Education and Certifications</h2><ul class="plain">${education}${certs}</ul></section>
   ${sections}
 </main></body></html>`;
