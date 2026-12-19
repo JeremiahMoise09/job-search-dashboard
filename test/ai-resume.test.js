@@ -49,3 +49,17 @@ test('a refusal becomes a plain error', async () => {
   const client = { messages: { parse: async () => ({ stop_reason: 'refusal', usage: {} }) } };
   await assert.rejects(aiPlan({ profile, base, lead, client, videos }), /declined/);
 });
+
+test('finds entries by id even when Claude adds org and dates to the title', async () => {
+  const client = { messages: { parse: async () => ({
+    stop_reason: 'end_turn', usage: {},
+    parsed_output: { entries: [
+      { id: 0, title: 'Service Desk Lab | Home lab | Dec 2026', bullets: ['Reset passwords in Active Directory for lab users.'] },
+      { id: 99, title: 'Clerk | Shop | June 2024 - Present', bullets: ['Helped customers with troubleshooting.'] },
+    ], planned_skills_used: [], tips_used: [] },
+  }) } };
+  const { plan } = await aiPlan({ profile, base, lead, client, videos });
+  const items = plan.sections.flatMap(s => s.items).map(i => [i.entry.title, i.entry.org]);
+  assert.deepEqual(items.sort(), [['Clerk', 'Shop'], ['Service Desk Lab', 'Home lab']].sort());
+  assert.deepEqual(plan.ai.dropped, []);
+});

@@ -42,6 +42,7 @@ Rules:
 - Cover as many of the family's keywords and the posting's own requirements as the facts and planned skills allow. Use a keyword once per entry.
 - Follow the recruiter's rules from the video notes, such as: no skills or summary section; the tech stack in the first half of the first bullet for software jobs; at most 3 bullets for an internship entry; avoid "hot dogs" (real tech the job does not ask for); write "machine learning", not "ML".
 - Return every entry from FACTS that helps this job, most relevant first, with 2 to 4 bullets each. Leave out entries that do not help.
+- For each entry you return, copy its id and its title from FACTS exactly. Do not add the org or dates to the title.
 - In tips_used, name the video id and time of each recruiter tip you followed.`;
 
 // Builds the request. The rules and video notes come first and are cached; the job and facts change per click.
@@ -58,7 +59,7 @@ export function buildRequest({ facts, lead, family, library, ranked = [] }) {
   ].filter(Boolean).join('\n\n');
   const factsText = JSON.stringify({
     education: facts.education, certifications: facts.certifications, coursework: facts.coursework,
-    entries: facts.entries.filter(e => !e.draft).map(({ kind, title, org, dates, bullets }) => ({ kind, title, org, dates, bullets })),
+    entries: facts.entries.map((e, id) => ({ id, ...e })).filter(e => !e.draft).map(({ id, kind, title, org, dates, bullets }) => ({ id, kind, title, org, dates, bullets })),
   }, null, 1);
   return {
     model: MODEL,
@@ -72,14 +73,15 @@ export function buildRequest({ facts, lead, family, library, ranked = [] }) {
   };
 }
 
-// Keeps only entries that exist in FACTS (matched by title), with their real org and dates.
+// Keeps only entries that exist in FACTS (matched by id, else by title), with their real title, org and dates.
 export function checkAnswer(answer, facts) {
   const key = s => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const byTitle = new Map(facts.entries.map(e => [key(e.title), e]));
+  const find = e => (Number.isInteger(e.id) && !facts.entries[e.id]?.draft && facts.entries[e.id]) || byTitle.get(key(e.title)) || byTitle.get(key(e.title?.split(' | ')[0]));
   const dropped = [];
   const entries = [];
   for (const e of answer.entries ?? []) {
-    const real = byTitle.get(key(e.title));
+    const real = find(e);
     if (!real) { dropped.push(e.title); continue; }
     entries.push({ ...real, bullets: e.bullets.map(b => b.trim()).filter(Boolean) });
   }
@@ -92,7 +94,7 @@ async function loadSdk() {
     const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await Promise.all([
       import('@anthropic-ai/sdk'), import('zod'), import('@anthropic-ai/sdk/helpers/zod')]);
     const Answer = z.object({
-      entries: z.array(z.object({ title: z.string(), bullets: z.array(z.string()) })),
+      entries: z.array(z.object({ id: z.number().int(), title: z.string(), bullets: z.array(z.string()) })),
       planned_skills_used: z.array(z.string()),
       tips_used: z.array(z.object({ video: z.string(), time: z.string(), tip: z.string() })),
     });
