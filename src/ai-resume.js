@@ -11,6 +11,18 @@ import { loadVideos, matchTips } from './video-tips.js';
 
 // Haiku 5.5 is the cheapest Claude model, so the credits last. Set RESUME_MODEL=claude-opus-5-5 in .env
 // for a stronger (about 40 times pricier) model.
+// Real certification names Claude may list as "in progress". It must pick from these, so it can't make one up.
+export const REAL_CERTS = [
+  'CompTIA A+', 'CompTIA Network+', 'CompTIA Security+', 'CompTIA CySA+', 'CompTIA PenTest+', 'CompTIA Linux+', 'CompTIA Cloud+', 'CompTIA Server+',
+  'ISC2 Certified in Cybersecurity (CC)', 'Cisco CCNA', 'Cisco CyberOps Associate', 'Splunk Core Certified User', 'GIAC Security Essentials (GSEC)', 'ITIL 4 Foundation',
+  'Google Cybersecurity Certificate', 'Google IT Support Certificate',
+  'Microsoft 365 Certified: Endpoint Administrator Associate (MD-102)', 'Microsoft 365 Certified: Fundamentals (MS-900)',
+  'Microsoft Certified: Azure Fundamentals (AZ-900)', 'Microsoft Certified: Security, Compliance, and Identity Fundamentals (SC-900)',
+  'Microsoft Certified: Azure AI Fundamentals (AI-900)', 'Microsoft Certified: Azure Data Fundamentals (DP-900)',
+  'AWS Certified Cloud Practitioner', 'AWS Certified Solutions Architect - Associate', 'AWS Certified AI Practitioner',
+  'Google Cloud Associate Cloud Engineer', 'Google Data Analytics Certificate',
+];
+
 export const MODEL = process.env.RESUME_MODEL || 'claude-haiku-5-5';
 
 // Your resume facts from both places: the builder profile (projects, Home Depot, FIU, certifications)
@@ -62,7 +74,7 @@ const RULES = `You rewrite a job seeker's resume bullets for one job posting. Yo
 
 Rules:
 - Keep every employer, school, job title, date, degree and certification exactly as in FACTS. Never invent an employer, a degree, a certification, a clearance or a number (no made-up percentages, counts or money).
-- You may work PLANNED SKILLS into bullets of projects or jobs where they fit. List every planned skill you used in planned_skills_used.
+- You may work PLANNED SKILLS into bullets of PROJECT entries (home lab, personal projects) where they fit. Never put a planned skill into a job, client or tutoring entry: that work already happened and must stay as it was. List every planned skill you used in planned_skills_used.
 - Write qualifications, not keyword lists: each bullet says what was done, with which tools, and the result. Under 300 characters.
 - Cover as many of the family's keywords and the posting's own requirements as the facts and planned skills allow. Use a keyword once per entry.
 - Follow the recruiter's rules from the video notes, such as: no skills or summary section; the tech stack in the first half of the first bullet for software jobs; at most 3 bullets for an internship entry; avoid "hot dogs" (real tech the job does not ask for); write "machine learning", not "ML".
@@ -70,6 +82,7 @@ Rules:
 - For each entry you return, copy its id and its title from FACTS exactly. Do not add the org or dates to the title.
 - Every bullet must describe the real work of that entry. Never give an entry work it did not have (for example, tutoring math is not fixing software).
 - Never write a keyword as a label ("Used Multitasking", "Provided Customer service"). Show it in the work: "handled several tickets at once", "explained the fix to a non-technical user".
+- In certifications_in_progress, name up to 2 certifications from REAL CERTIFICATIONS that the posting or family keywords ask for and the person does not hold yet. Copy the name exactly. They are printed as "in progress", never as earned. Leave it empty when the posting asks for none.
 - In tips_used, name the video id and time of each recruiter tip you followed.`;
 
 // Builds the request. The rules and video notes come first and are cached; the job and facts change per click.
@@ -81,6 +94,7 @@ export function buildRequest({ facts, lead, family, library, needed = [] }) {
     `FAMILY KEYWORDS (bonus): ${family.bonus.join(', ')}`,
     family.hotDogs?.length ? `HOT DOGS for this family: ${family.hotDogs.map(([n]) => n).join(', ')}` : '',
     family.note ? `FAMILY NOTE: ${family.note}` : '',
+    `REAL CERTIFICATIONS (pick in-progress ones only from these): ${REAL_CERTS.join('; ')}`,
     needed.length ? `TRY TO COVER (each idea once somewhere, worked into a real sentence in normal lowercase unless it is a product name; skip one rather than force it): ${needed.join(', ')}` : '',
     `POSTING:\n${[lead.requirements, lead.posting].filter(Boolean).join('\n\n') || '(only the title is saved)'}`,
   ].filter(Boolean).join('\n\n');
@@ -109,7 +123,10 @@ export function checkAnswer(answer, facts) {
   for (const e of answer.entries ?? []) {
     const real = find(e);
     if (!real) { dropped.push(e.title); continue; }
-    entries.push({ ...real, bullets: e.bullets.map(b => b.trim()).filter(Boolean) });
+    const bullets = e.bullets.map(b => b.trim()).filter(Boolean);
+    // Claude sometimes cuts an entry to one thin bullet: top it up with your own bullets so each has at least 2.
+    for (const own of real.bullets ?? []) if (bullets.length < 2 && !bullets.includes(own)) bullets.push(own);
+    entries.push({ ...real, bullets });
   }
   return { entries, dropped };
 }
@@ -122,6 +139,7 @@ async function loadSdk() {
     const Answer = z.object({
       entries: z.array(z.object({ id: z.number().int(), title: z.string(), bullets: z.array(z.string()) })),
       planned_skills_used: z.array(z.string()),
+      certifications_in_progress: z.array(z.enum(REAL_CERTS)),
       tips_used: z.array(z.object({ video: z.string(), time: z.string(), tip: z.string() })),
     });
     sdk = { Anthropic, format: zodOutputFormat(Answer) };
@@ -158,10 +176,13 @@ export async function aiPlan({ profile, base, lead, project, client, videos = lo
   const answer = response.parsed_output;
   if (!answer) throw new Error('Claude did not return a resume in the expected shape. Try again.');
   const { entries, dropped } = checkAnswer(answer, facts);
-  const rewritten = { ...facts, entries };
-  const plan = planResume(rewritten, lead, { project });
+  const held = new Set((facts.certifications ?? []).map(c => c.toLowerCase()));
+  const inProgress = [...new Set([...(facts.certificationsInProgress ?? []), ...(answer.certifications_in_progress ?? [])])]
+    .filter(c => REAL_CERTS.includes(c) && ![...held].some(h => h.includes(c.toLowerCase()) || c.toLowerCase().includes(h))).slice(0, 3);
+  const rewritten = { ...facts, entries, certificationsInProgress: inProgress };
+  const plan = planResume(rewritten, lead, { project, keepAll: true });
   plan.ai = {
-    model: MODEL, before: before.coverage, plannedUsed: answer.planned_skills_used, tipsUsed: answer.tips_used, dropped,
+    model: MODEL, before: before.coverage, plannedUsed: answer.planned_skills_used, certsInProgress: inProgress, tipsUsed: answer.tips_used, dropped,
     videos: videos.length, compared: matched.pieces, sent: focus.sent, bestVideos: focus.bestVideos, usage: response.usage, reused: Boolean(response.reused),
   };
   if (dropped.length) plan.warnings.push(`Claude returned entries that are not in your facts, so they were left out: ${dropped.join(', ')}.`);

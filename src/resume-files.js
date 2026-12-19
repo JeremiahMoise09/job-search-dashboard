@@ -9,6 +9,7 @@ import { planResume, renderResume } from './resume.js';
 
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 const CSS = readFileSync(new URL('../public/resume.css', import.meta.url), 'utf8');
+const FILL = readFileSync(new URL('../public/resume-fill.js', import.meta.url), 'utf8');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export const resumeName = lead => `${lead.company} - ${lead.title}`.replace(/[^\w ,.&()-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -35,7 +36,7 @@ export async function saveResume({ profile, lead, project, outDir, edge = EDGE, 
   const name = resumeName(lead);
   mkdirSync(outDir, { recursive: true });
   const html = join(outDir, `${name}.html`);
-  writeFileSync(html, renderResume(profile, lead, plan, { styles: CSS, report: false }));
+  writeFileSync(html, renderResume(profile, lead, plan, { styles: CSS, script: FILL, report: false }));
   writeFileSync(join(outDir, `${name} - report.txt`), [
     `${lead.title} at ${lead.company} (${plan.family} job)`,
     `Keywords covered: ${plan.coverage}% (${plan.met.length} of ${plan.needed.length}). A recruiter wants ${plan.passAt}%.`,

@@ -84,3 +84,23 @@ test('the same request is answered from the saved copy, without calling Claude a
   await aiPlan({ profile, base, lead: { ...lead, requirements: 'Python' }, client, videos, cacheDir });
   assert.equal(calls, 2, 'a changed posting asks Claude again');
 });
+
+test('certifications you are working toward are printed as in progress, never as earned', async () => {
+  const { renderResume } = await import('../src/resume.js');
+  const client = { messages: { parse: async () => ({ stop_reason: 'end_turn', usage: {},
+    parsed_output: { entries: [{ id: 1, title: 'Clerk', bullets: ['Helped customers with troubleshooting.'] }], planned_skills_used: [],
+      certifications_in_progress: ['CompTIA CySA+', 'CompTIA A+', 'Microsoft Certified Desktop Support'], tips_used: [] } }) } };
+  const { plan, profile: used } = await aiPlan({ profile, base, lead, client, videos });
+  assert.deepEqual(plan.ai.certsInProgress, ['CompTIA CySA+'], 'a held certification is not repeated, and a made-up name is dropped');
+  const html = renderResume(used, lead, plan);
+  assert.match(html, /In progress:<\/strong> CompTIA CySA\+/);
+  assert.doesNotMatch(html, /Certifications:<\/strong>[^<]*CySA/);
+});
+
+test('an entry Claude cut to one bullet is topped up with your own bullets', async () => {
+  const twoBullets = { ...base, entries: [{ ...base.entries[0], bullets: ['Helped customers.', 'Kept the shop tidy.'] }] };
+  const client = { messages: { parse: async () => ({ stop_reason: 'end_turn', usage: {},
+    parsed_output: { entries: [{ id: 1, title: 'Clerk', bullets: ['Resolved customer problems with troubleshooting.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] } }) } };
+  const { profile: used } = await aiPlan({ profile, base: twoBullets, lead, client, videos });
+  assert.deepEqual(used.entries.find(e => e.title === 'Clerk').bullets, ['Resolved customer problems with troubleshooting.', 'Helped customers.']);
+});

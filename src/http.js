@@ -15,6 +15,7 @@ const PAGES = {
   '/sheets.js': ['sheets.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/resume.css': ['resume.css', 'text/css; charset=utf-8'],
+  '/resume-fill.js': ['resume-fill.js', 'text/javascript; charset=utf-8'],
   '/icon': ['icon.svg', 'image/svg+xml'],
 };
 // Optional look: my own picture and icon, kept in the private data folder.

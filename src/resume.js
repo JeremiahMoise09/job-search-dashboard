@@ -138,7 +138,8 @@ export function checkBullet(text) {
 const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Picks bullets for one job. "project" is the folder of the project this job was planned from, if any.
-export function planResume(profile, lead, { project = '' } = {}) {
+//   keepAll: keep every bullet as given (used after Claude has already picked and written them)
+export function planResume(profile, lead, { project = '', keepAll = false } = {}) {
   const family = familyFor(lead);
   const postingText = [lead.title, lead.requirements, lead.posting].join('\n');
   const fromPosting = [...keywordsIn(postingText)].filter(k => !family.core.includes(k) && !family.bonus.includes(k) && !ANY_OS.includes(k));
@@ -172,7 +173,8 @@ export function planResume(profile, lead, { project = '' } = {}) {
       - keys.filter(k => said.has(k)).length * 3
       + (entries[item.e].folder && entries[item.e].folder === project ? 3 : 0);
   };
-  let left = pool;
+  let left = keepAll ? [] : pool;
+  if (keepAll) for (const item of pool) { chosen.get(item.e).push(item); for (const k of item.keys) have.add(k); }
   while ([...chosen.values()].flat().length < MAX_TOTAL) {
     left = left.filter(item => chosen.get(item.e).length < (/\bintern/i.test(entries[item.e].title) ? 3 : MAX_PER_ENTRY));
     const best = left.reduce((top, item) => (!top || score(item) > score(top) ? item : top), null);
@@ -197,6 +199,9 @@ export function planResume(profile, lead, { project = '' } = {}) {
       || b.bullets.reduce((n, x) => n + relevance(x), 0) - a.bullets.reduce((n, x) => n + relevance(x), 0));
     if (list.length) sections.push({ title: kind === 'project' ? 'Projects' : 'Experience', items: list });
   }
+  // The section with more of what this job needs goes first: the recruiter reads the first half of page one.
+  const weight = section => section.items.reduce((n, { bullets }) => n + bullets.reduce((m, x) => m + relevance(x), 0), 0);
+  sections.sort((a, b) => weight(b) - weight(a));
 
   const checks = [];
   for (const { items } of sections) for (const { entry, bullets } of items) {
@@ -243,14 +248,15 @@ export function planResume(profile, lead, { project = '' } = {}) {
 const ADDRESS = /\d+\s+\w+.*\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|ct|court|way|pl|place|ter|terrace|apt|unit|suite)\b|^\[?city\]?,|^[A-Z][a-z]+(?: [A-Z][a-z]+)*,\s*[A-Z]{2}\b|\b\d{5}(?:-\d{4})?\b/i;
 export const safeContact = contact => (contact ?? []).filter(c => !ADDRESS.test(c));
 
-export function renderResume(profile, lead, plan, { styles = '/resume.css', report = true } = {}) {
+//   script: the page-filling script, as a URL (served page) or the code itself (saved file).
+export function renderResume(profile, lead, plan, { styles = '/resume.css', script = '/resume-fill.js', report = true } = {}) {
   const css = !styles.includes('{') ? `<link rel="stylesheet" href="${esc(styles)}">` : `<style>${styles}</style>`;
   const list = items => items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '<p>None.</p>';
   const reportHtml = !report ? '' : `<aside class="report">
   <h2>How this resume fits ${esc(lead.title)} at ${esc(lead.company)}</h2>
   <p class="${plan.coverage >= plan.passAt ? 'good' : 'low'}"><strong>${plan.coverage}%</strong> of the ${plan.needed.length} keywords for a ${esc(plan.family)} job are in your bullets.
   ${plan.coverage >= plan.passAt ? `That passes the ${plan.passAt}% a recruiter looks for.` : `A recruiter wants ${plan.passAt}%. Add true bullets for the missing ones.`}</p>
-  ${plan.ai ? `<p>Written by Claude (${esc(plan.ai.model)}) from your resume and the recruiter notes that fit this job best (${plan.ai.sent ?? "all"} of ${plan.ai.compared ?? "the"} pieces from ${plan.ai.videos} videos, compared on your PC). Before Claude: ${plan.ai.before}%. Now: ${plan.coverage}%.${plan.ai.reused ? " This is the saved answer from last time, so no credits were used." : ""}</p>${plan.ai.plannedUsed?.length ? `<h3>Planned skills Claude put in your bullets</h3><p>${esc(plan.ai.plannedUsed.join(', '))}. Learn these before an interview.</p>` : ''}${plan.ai.tipsUsed?.length ? `<h3>Recruiter tips followed</h3>${list(plan.ai.tipsUsed.map(t => `${t.video} at ${t.time}: ${t.tip}`))}` : ''}` : ''}
+  ${plan.ai ? `<p>Written by Claude (${esc(plan.ai.model)}) from your resume and the recruiter notes that fit this job best (${plan.ai.sent ?? "all"} of ${plan.ai.compared ?? "the"} pieces from ${plan.ai.videos} videos, compared on your PC). Before Claude: ${plan.ai.before}%. Now: ${plan.coverage}%.${plan.ai.reused ? " This is the saved answer from last time, so no credits were used." : ""}</p>${plan.ai.plannedUsed?.length ? `<h3>Planned skills Claude put in your bullets</h3><p>${esc(plan.ai.plannedUsed.join(', '))}. Learn these before an interview.</p>` : ''}${plan.ai.certsInProgress?.length ? `<h3>Certifications shown as in progress</h3><p>${esc(plan.ai.certsInProgress.join(', '))}. Start them now and finish before interviews; never list them as earned until you pass.</p>` : ''}${plan.ai.tipsUsed?.length ? `<h3>Recruiter tips followed</h3>${list(plan.ai.tipsUsed.map(t => `${t.video} at ${t.time}: ${t.tip}`))}` : ''}` : ''}
   ${plan.hasPosting ? '' : '<p class="low">No full posting is saved for this job, so only its title and short summary were used. Paste the posting into the job\'s details for a closer match.</p>'}
   ${plan.added?.length ? `<p>With the skills you plan to learn it is <strong>${plan.coverageWithAdded}%</strong>.</p><h3>Added because you plan to learn them</h3><p>${esc(plan.added.join(', '))}. ${profile.skillsSection === true ? 'They are on your Skills line.' : 'The AI step works them into your project bullets (no skills section, as the videos advise).'} Be ready to show each one in an interview.</p>` : ''}
   <h3>Missing</h3>${list(plan.missing.filter(k => !plan.added?.includes(k)).map(k => `${k}: needs a real degree, certificate or experience`))}
@@ -261,6 +267,8 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
   const education = (profile.education ?? []).map(e =>
     `<li><span><strong>${esc(e.degree)}</strong>, ${esc(e.school)}</span><span>${esc(e.status)}</span></li>`).join('');
   const certs = profile.certifications?.length ? `<li><span><strong>Certifications:</strong> ${esc(profile.certifications.join(', '))}</span></li>` : '';
+  // Certifications you are working toward: always marked "in progress", never shown as earned.
+  const soon = profile.certificationsInProgress?.length ? `<li><span><strong>In progress:</strong> ${esc(profile.certificationsInProgress.join(', '))}</span></li>` : '';
   const sections = plan.sections.map(({ title, items }) => `<section><h2>${title}</h2>${items.map(({ entry, bullets }) => `
     <div class="entry"><div class="line"><span><em>${esc(entry.title)}${entry.org ? `${entry.kind === 'job' ? ' at ' : ', '}${esc(entry.org)}` : ''}</em>${entry.link ? ` | ${esc(entry.link)}` : ''}</span><span>${esc(entry.dates)}</span></div>
     <ul>${bullets.map(b => `<li>${esc(b.text)}</li>`).join('')}</ul></div>`).join('')}</section>`).join('');
@@ -269,8 +277,9 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
 <body>${reportHtml}
 <main class="resume">
   <header><h1>${esc(profile.name)}</h1><p>${safeContact(profile.contact).map(esc).join(' | ')}</p></header>
-  <section><h2>Education and Certifications</h2><ul class="plain">${education}${certs}</ul></section>
+  <section><h2>Education and Certifications</h2><ul class="plain">${education}${certs}${soon}</ul></section>
   ${sections}
   ${profile.skillsSection === true && plan.skills?.length ? `<section><h2>Skills</h2><p>${esc(plan.skills.join(', '))}</p></section>` : ''}
-</main></body></html>`;
+</main>
+${script.includes('(') ? `<script>${script}</script>` : `<script src="${esc(script)}"></script>`}</body></html>`;
 }
