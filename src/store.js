@@ -39,6 +39,10 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
   if (!db.prepare('PRAGMA table_info(leads)').all().some(c => c.name === 'posting')) {
     db.exec("ALTER TABLE leads ADD COLUMN posting TEXT NOT NULL DEFAULT ''");
   }
+  // Added later: the day the app last read the posting to find its deadline.
+  if (!db.prepare('PRAGMA table_info(leads)').all().some(c => c.name === 'deadline_checked')) {
+    db.exec("ALTER TABLE leads ADD COLUMN deadline_checked TEXT NOT NULL DEFAULT ''");
+  }
 
   const byKey = db.prepare('SELECT id FROM leads WHERE key = ?');
   const byUrl = db.prepare("SELECT id FROM leads WHERE url = ? AND url <> ''");
@@ -60,7 +64,8 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
   };
 
   const improve = db.prepare(`UPDATE leads SET fit = CASE WHEN fit = '' THEN ? ELSE fit END, why = CASE WHEN why = '' THEN ? ELSE why END,
-    grad_status = CASE WHEN ? <> '' THEN ? ELSE grad_status END, grad_note = CASE WHEN ? <> '' THEN ? ELSE grad_note END WHERE id = ?`);
+    grad_status = CASE WHEN ? <> '' THEN ? ELSE grad_status END, grad_note = CASE WHEN ? <> '' THEN ? ELSE grad_note END,
+    deadline = CASE WHEN deadline = '' THEN ? ELSE deadline END WHERE id = ?`);
 
   // Adds a lead. If it is already here, only fills in a missing fit or reason and any newly found
   // graduation rule. Never touches my status, notes or anything I can type in.
@@ -70,7 +75,8 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
     const existing = byKey.get(key) ?? byUrl.get(lead.url);
     if (existing) {
       const { fit, why, grad_status: grad, grad_note: note } = lead;
-      improve.run(fit, why, grad, grad, grad, note, existing.id);
+      const deadline = /^not listed$/i.test(lead.deadline ?? '') ? '' : lead.deadline ?? '';
+      improve.run(fit, why, grad, grad, grad, note, deadline, existing.id);
       return { id: existing.id, added: false };
     }
     const { lastInsertRowid } = insert.run(key, new Date().toISOString(), ...LEAD_FIELDS.map(f => lead[f] ?? ''));
@@ -102,8 +108,17 @@ export function openStore(file = ':memory:', { today = localDate } = {}) {
     return get(id);
   };
 
+  // Jobs whose posting has not been read for a deadline yet: best fits first, closed jobs skipped.
+  const needsDeadline = limit => db.prepare(`SELECT id, url, title, company FROM leads
+    WHERE deadline_checked = '' AND deadline IN ('', 'Not listed') AND status <> 'closed' AND url <> ''
+    ORDER BY CASE fit WHEN 'strong' THEN 0 WHEN 'stretch' THEN 1 ELSE 2 END, found DESC, id LIMIT ?`).all(limit);
+  // Saves what the posting said. Never replaces a deadline or posting I typed in.
+  const saveDeadline = (id, { deadline, posting }) => db.prepare(`UPDATE leads SET deadline_checked = ?,
+    deadline = CASE WHEN deadline IN ('', 'Not listed') THEN ? ELSE deadline END, posting = CASE WHEN posting = '' THEN ? ELSE posting END WHERE id = ?`)
+    .run(today(), deadline ?? '', posting ?? '', id);
+
   return {
-    add, get, update, inTransaction,
+    add, get, update, inTransaction, needsDeadline, saveDeadline,
     list: () => db.prepare('SELECT * FROM leads ORDER BY found DESC, id').all()
       .map(({ key, ...lead }) => ({ ...lead, alumni_done: Boolean(lead.alumni_done) })),
     fileStamp: name => db.prepare('SELECT stamp FROM imported_files WHERE name = ?').get(name)?.stamp,

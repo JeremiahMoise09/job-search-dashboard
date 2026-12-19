@@ -119,3 +119,9 @@ dialog input, dialog select { width: 100%; color: var(--ink); }
 }
 .pdf-result { margin: 6px 0 0; }
 .pdf-result:empty { display: none; }
+
+/* Deadlines: red when 7 days or less, orange when 14 or less, grey and crossed out when passed. */
+tbody td.dl-soon { color: #fff; background: #c62828; font-weight: 700; }
+tbody td.dl-near { color: #7a3c00; background: #ffe0b2; font-weight: 700; }
+tbody td.dl-passed { color: var(--muted, #888); text-decoration: line-through; }
+tbody td.dl-set { font-weight: 600; }

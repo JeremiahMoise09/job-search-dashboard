@@ -9,6 +9,7 @@ import { labelProjects, projectFor, readProjects } from './src/projects.js';
 import { importInbox } from './src/inbox.js';
 import { buildMissing, saveResume } from './src/resume-files.js';
 import { aiPlan } from './src/ai-resume.js';
+import { checkDeadlines } from './src/deadline.js';
 import { createApp } from './src/http.js';
 
 const here = name => fileURLToPath(new URL(name, import.meta.url));
@@ -76,6 +77,8 @@ async function autoResumes() {
     const imported = importInbox(store, inbox);
     const made = await buildMissing({ profile: resumeProfile(), profileTime: statSync(profileFile).mtimeMs,
       leads: labelProjects(store.list(), projects()), projects: projects(), outDir: resumeFolder, projectFor });
+    const dates = await checkDeadlines(store, { limit: 25 });
+    if (dates.found) console.log(`${new Date().toTimeString().slice(0, 5)} found ${dates.found} deadlines in ${dates.checked} postings`);
     if (imported.added || made.length) console.log(`${new Date().toTimeString().slice(0, 5)} took in ${imported.added} new jobs, made ${made.length} resumes${made.map(r => `\n  ${r.name}: ${r.coverage}%, ${r.pdf}`).join('')}`);
   } catch (error) { console.error(`Automatic resumes: ${error.message}`); }
   building = false;

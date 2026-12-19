@@ -23,7 +23,7 @@ export const COLUMNS = {
   applied_on: { name: 'Applied', width: 116, type: 'date', edit: true },
   follow_up_on: { name: 'Follow up', width: 116, type: 'date', edit: true },
   notes: { name: 'My notes', width: 240, edit: true },
-  deadline: { name: 'Deadline', width: 150, edit: true },
+  deadline: { name: 'Deadline', width: 170, edit: true },
   project: { name: 'My project', width: 210, type: 'choice' },
   field: { name: 'Field', width: 170, type: 'choice' },
   resume_group: { name: 'Resume group', width: 230, type: 'choice' },
@@ -44,17 +44,29 @@ const followUpFirst = (a, b) => (a.follow_up_on || '9999').localeCompare(b.follo
 export const SHEETS = [
   {
     id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: projectFirst,
-    columns: ['status', 'title', 'company', 'location', 'project', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found', 'resume_group'],
+    columns: ['status', 'title', 'company', 'deadline', 'location', 'project', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found', 'resume_group'],
   },
   {
     id: 'internships', name: 'Internships', has: l => l.kind === 'internship', order: bestFirst,
-    columns: ['status', 'title', 'company', 'location', 'fit', 'grad_status', 'deadline', 'field', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'project', 'size', 'area', 'posted', 'found', 'resume_group'],
+    columns: ['status', 'title', 'company', 'deadline', 'location', 'fit', 'grad_status', 'field', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'project', 'size', 'area', 'posted', 'found', 'resume_group'],
   },
   {
     id: 'mine', name: 'My applications', has: l => !['new', 'closed'].includes(l.status), order: followUpFirst,
-    columns: ['status', 'title', 'company', 'project', 'kind', 'applied_on', 'follow_up_on', 'notes', 'url', 'location', 'pay', 'deadline'],
+    columns: ['status', 'title', 'company', 'deadline', 'project', 'kind', 'applied_on', 'follow_up_on', 'notes', 'url', 'location', 'pay'],
   },
 ];
+
+// How soon a deadline like "Jan 15, 2027" is: 'passed', 'soon' (7 days or less), 'near' (14 days or less) or ''.
+const MONTH_NUM = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+export function deadlineUrgency(deadline, today) {
+  if (/passed|closed/i.test(deadline ?? '')) return 'passed';
+  const m = (deadline ?? '').match(/\b([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})\b/) ?? (deadline ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const [y, mo, d] = /^\d{4}$/.test(m[1]) ? [+m[1], +m[2], +m[3]] : [+m[3], MONTH_NUM[m[1].toLowerCase()], +m[2]];
+  if (!mo) return '';
+  const days = (Date.UTC(y, mo - 1, d) - Date.parse(today + 'T00:00:00Z')) / 86400000;
+  return days < 0 ? 'passed' : days <= 7 ? 'soon' : days <= 14 ? 'near' : '';
+}
 
 // What a cell says. Dates stay as 2027-01-31 here; the page and Excel each show them their own way.
 export const cellText = (lead, key) => {

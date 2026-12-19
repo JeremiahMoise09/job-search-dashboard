@@ -1,4 +1,4 @@
-import { AREAS, COLUMNS, SHEETS, SIZES, STAGES, cellText } from './sheets.js';
+import { AREAS, COLUMNS, SHEETS, SIZES, STAGES, cellText, deadlineUrgency } from './sheets.js';
 
 const $ = id => document.getElementById(id);
 const NUMBER_WIDTH = 42;
@@ -203,7 +203,8 @@ function buildRow(row) {
       key === 'status' && `s-${lead.status}`,
       key === 'follow_up_on' && isDue(lead) && 'due',
       (lead[key] === 'strong' || (key === 'grad_status' && lead[key] === 'ok')) && 'good',
-      key === 'grad_status' && lead[key] === 'conflict' && 'warn'].filter(Boolean).join(' ');
+      key === 'grad_status' && lead[key] === 'conflict' && 'warn',
+      key === 'deadline' && lead.deadline && `dl-${deadlineUrgency(lead.deadline, today()) || 'set'}`].filter(Boolean).join(' ');
     const content = COLUMNS[key].type === 'link' && text
       ? el('a', { href: text, target: '_blank', rel: 'noopener noreferrer', tabIndex: -1 }, 'Open') : text;
     const cell = el('td', { className: look, ...pin(c), 'data-col': c, role: 'gridcell', tabIndex: row === at.row && c === at.col ? 0 : -1 }, content);
@@ -396,6 +397,7 @@ function renderDetail() {
     el('div', {}, el('h2', {}, l.title), el('p', {}, [l.company, l.location].filter(Boolean).join(' · '))),
     l.url && el('div', {}, outside('link', l.url, 'Open posting')),
     l.project && el('div', { className: 'project-box' }, el('h3', {}, `Use my project: ${l.project}`), el('p', {}, l.project_progress)),
+    block('Deadline', l.deadline || 'Not checked yet.'),
     l.grad_status === 'conflict' && el('div', { className: 'warn-box' }, el('h3', {}, 'Needs a later graduation date'), el('p', {}, l.grad_note)),
     block('Why it fits', l.why),
     block('What they ask for', l.requirements || (l.kind === 'job' && 'Not listed. Check the posting before applying.')),
