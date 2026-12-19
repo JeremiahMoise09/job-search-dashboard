@@ -95,25 +95,27 @@
     {
       "name": "AI / ML engineer intern",
       "group": "Machine learning / data science intern",
-      "note": "ChVzhx5307o (AI engineer intern) and JTwMpiqa8Oo (machine learning engineer). Write \"machine learning\", not \"ML\". Certifications do not move the needle here.",
+      "note": "On screen in ChVzhx5307o (0:35): degree; basic SWE (Python or Java, TypeScript, JavaScript, React, SQL, Git, cloud, APIs); basic AI (AI, ML, RAG, GenAI, agentic AI, AI tools like ChatGPT, Claude or GitHub Copilot, LangGraph or LangChain); explain technical concepts to non-technical people; work with others; take direction and criticism. JTwMpiqa8Oo (machine learning engineer) adds CI/CD, Databricks and ML libraries, and says write \"machine learning\", not \"ML\". Certifications do not move the needle here.",
       "source": "https://www.youtube.com/watch?v=ChVzhx5307o",
       "title": "machine learning|\\bml\\b|\\bai\\b|artificial intelligence|deep learning|computer vision|\\bnlp\\b|\\bllms?\\b|gen ?ai",
       "core": [
         "Degree",
         "Programming language",
         "SQL",
-        "APIs",
+        "Git",
         "Cloud",
-        "Machine learning",
-        "Data libraries",
+        "APIs",
+        "AI",
         "Explaining to non-technical people",
         "Teamwork",
         "Taking feedback"
       ],
       "bonus": [
+        "Machine learning",
         "GenAI / RAG",
+        "AI tools",
+        "Data libraries",
         "CI/CD",
-        "Git",
         "Databricks",
         "MLOps"
       ]
@@ -121,7 +123,7 @@
     {
       "name": "Software engineer intern",
       "group": "Software engineer intern",
-      "note": "hy1zVyZSPcI, AhPRLVwOxyM, iJVDhgL_q2k, kW_VpDdDXDo. Stack in the first half of the first bullet; AI in the first three bullets.",
+      "note": "hy1zVyZSPcI, AhPRLVwOxyM, iJVDhgL_q2k, kW_VpDdDXDo. Stack in the first half of the first bullet; AI in the first three bullets. On screen (AhPRLVwOxyM 0:40): degree; one of Java, C++, Go, TypeScript (JavaScript, HTML, CSS), Python, C#; SQL, APIs, cloud, AI; work with others; takes direction and criticism. Go is on the list, but he says it is a hot dog in about 95% of postings.",
       "source": "https://www.youtube.com/watch?v=hy1zVyZSPcI",
       "title": "\\bsoftware\\b|\\bdeveloper\\b|\\bswe\\b|full[- ]?stack|back[- ]?end|front[- ]?end|programm(?:er|ing)",
       "stackFirst": true,

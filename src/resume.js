@@ -61,6 +61,7 @@ export const TERMS = [
   // From the 9 videos read on 2026-12-18 (see docs/resume-advice.md).
   term('Machine learning', 'machine learning'),
   term('GenAI / RAG', 'rag', 'retrieval[- ]augmented', 'gen(?:erative)? ?ai', 'agentic', 'ai agents?'),
+  term('AI tools', 'chatgpt', 'claude', '(?:github )?copilot', 'cursor', 'langchain', 'langgraph'),
   term('Databricks', 'databricks'), term('Git', 'git', 'github'), term('OOP', 'oop', 'object[- ]oriented'),
   term('Vulnerability management', 'vulnerabilit(?:y|ies)', 'nessus', 'qualys', 'openvas'),
   term('IDS/IPS', 'ids', 'ips', 'intrusion (?:detection|prevention)', 'snort', 'suricata'),
