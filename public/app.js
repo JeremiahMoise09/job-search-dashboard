@@ -94,6 +94,21 @@ async function makePdf(id, button) {
   button.disabled = false; button.textContent = 'Make resume PDF';
 }
 
+// Builds the resume (with Claude when it is set up), saves it as a Word file and opens it in Word.
+async function makeDocx(id, button) {
+  const result = $('pdf-result');
+  const label = button.textContent;
+  button.disabled = true; button.textContent = 'Building the resume…'; result.textContent = '';
+  try {
+    const r = await api(`/api/leads/${id}/docx`, 'POST', {});
+    result.textContent = `${r.docx}${r.docx === 'Word file saved' ? ' and opened in Word' : ''} (${r.name}.docx). ${r.coverage}% of the ${r.family.toLowerCase()} keywords`
+      + ` (a recruiter wants ${r.passAt ?? 75}%).${r.ai ? ' Written by Claude.' : ''}`
+      + (r.warnings?.length ? ` Fix before sending: ${r.warnings.slice(0, 3).join(' ')}` : '')
+      + (r.hasPosting ? '' : ' Paste the full posting above for a closer match.');
+  } catch (error) { result.textContent = error.message; }
+  button.disabled = false; button.textContent = label;
+}
+
 async function undo() {
   const last = undoStack.pop();
   if (!last) return;
@@ -406,7 +421,8 @@ function renderDetail() {
       el('p', {}, 'Paste the full posting here for a closer match. It is saved when you click away.'),
       el('textarea', { value: l.posting ?? '', 'aria-label': 'Full job posting', rows: 5,
         onchange: e => save(l.id, { posting: e.target.value }) }),
-      el('div', { className: 'actions' }, outside('link', `/resume/${l.id}`, 'Build resume'),
+      el('div', { className: 'actions' }, el('button', { onclick: e => makeDocx(l.id, e.target) }, 'Build resume and export to Word (.docx)'),
+        outside('link', `/resume/${l.id}`, 'See how it fits'),
         el('button', { onclick: e => makePdf(l.id, e.target) }, 'Make resume PDF')),
       el('p', { className: 'pdf-result', id: 'pdf-result', 'aria-live': 'polite' })),
     l.grad_status !== 'conflict' && block('Graduation rule', l.grad_note),

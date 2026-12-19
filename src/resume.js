@@ -128,6 +128,8 @@ export function checkBullet(text) {
   if (/\d\s*%|percent/i.test(text)) notes.push('uses a percentage; say the reason instead');
   if (!PAST.test(text.trim().split(/\s+/)[0] ?? '')) notes.push('should start with a past-tense verb');
   if (PLACEHOLDER.test(text)) notes.push('still has a [placeholder]');
+  if (/^(?:used|applied|leveraged|utilized|demonstrated|showed|employed)\s+(?:strong\s+|my\s+)?(?:problem[- ]solving|analytical|multitask|customer[- ]service|communication|teamwork|time[- ]management|attention to detail|critical thinking)/i.test(text.trim()))
+    notes.push('opens with a skill label ("Used problem solving to..."); start with what you did and let the work show the skill');
   if (/\$\s?\d|\b\d[\d,.]*\+?\s*(?:k|m|x|users|hours|tickets|clients|customers|students|devices|computers|machines|endpoints|projects|teams|people|requests)\b/i.test(text))
     notes.push('has a count or money figure; he says the only numbers a resume needs are dates (sales and leadership aside)');
   if (text.length > 300) notes.push('is longer than 3 lines; keep it to one sentence of at most 3 lines');

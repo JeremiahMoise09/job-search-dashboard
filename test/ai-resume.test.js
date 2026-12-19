@@ -76,13 +76,14 @@ test('the same request is answered from the saved copy, without calling Claude a
   const client = { messages: { parse: async () => { calls++; return { stop_reason: 'end_turn', usage: { output_tokens: 5 },
     parsed_output: { entries: [{ id: 1, title: 'Clerk', bullets: ['Helped customers with troubleshooting.'] }], planned_skills_used: [], tips_used: [] } }; } } };
   const first = await aiPlan({ profile, base, lead, client, videos, cacheDir });
+  const afterFirst = calls; // 1, or 2 when the review pass found something to fix
   const second = await aiPlan({ profile, base, lead, client, videos, cacheDir });
-  assert.equal(calls, 1);
+  assert.equal(calls, afterFirst, 'opening it again makes no call');
   assert.equal(first.plan.ai.reused, false);
   assert.equal(second.plan.ai.reused, true);
   assert.equal(second.plan.coverage, first.plan.coverage);
   await aiPlan({ profile, base, lead: { ...lead, requirements: 'Python' }, client, videos, cacheDir });
-  assert.equal(calls, 2, 'a changed posting asks Claude again');
+  assert.ok(calls > afterFirst, 'a changed posting asks Claude again');
 });
 
 test('certifications you are working toward are printed as in progress, never as earned', async () => {
@@ -103,4 +104,18 @@ test('an entry Claude cut to one bullet is topped up with your own bullets', asy
     parsed_output: { entries: [{ id: 1, title: 'Clerk', bullets: ['Resolved customer problems with troubleshooting.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] } }) } };
   const { profile: used } = await aiPlan({ profile, base: twoBullets, lead, client, videos });
   assert.deepEqual(used.entries.find(e => e.title === 'Clerk').bullets, ['Resolved customer problems with troubleshooting.', 'Helped customers.']);
+});
+
+test('the review pass sends the problems back once and keeps the fixed answer when it is better', async () => {
+  const sent = [];
+  const answers = [
+    { entries: [{ id: 1, title: 'Clerk', bullets: ['Used problem solving to help customers.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] },
+    { entries: [{ id: 1, title: 'Clerk', bullets: ['Resolved customer problems with troubleshooting and Active Directory resets.', 'Logged each request in a ticketing system.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] },
+  ];
+  const client = { messages: { parse: async req => { sent.push(req); return { stop_reason: 'end_turn', usage: {}, parsed_output: answers[sent.length - 1] }; } } };
+  const { plan, profile: used } = await aiPlan({ profile, base, lead, client, videos });
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].messages.at(-1).content, /skill label/);
+  assert.equal(plan.ai.refined.kept, true);
+  assert.match(used.entries.find(e => e.title === 'Clerk').bullets[0], /^Resolved/);
 });

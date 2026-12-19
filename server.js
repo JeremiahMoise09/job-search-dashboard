@@ -58,13 +58,15 @@ const aiResume = !demo && process.env.RESUME_AI === 'claude'
   ? (lead, project) => aiPlan({ profile: resumeProfile(), base: baseResume(), lead, project, cacheDir: here('data/resume/ai-answers') })
   : null;
 
-async function makeResume(lead) {
+// kind: 'pdf' ("Make resume PDF") or 'docx' ("Build resume and export to Word"). Opens the file it made.
+async function makeResume(lead, kind = 'pdf') {
   const project = projectFor(lead, projects())?.folder;
   let ai = null;
   if (aiResume) { try { ai = await aiResume(lead, project); } catch (error) { console.log(`Claude was not used for ${lead.title}: ${error.message}`); } }
-  const r = await saveResume({ profile: ai?.profile ?? resumeProfile(), lead, project, outDir: resumeFolder, ...(ai ? { plan: ai.plan } : {}) });
-  if (r.pdf.startsWith('PDF saved')) openFile(r.pdfFile);
-  return { name: r.name, pdf: r.pdf, family: r.family, coverage: r.coverage, missing: r.missing, hasPosting: r.hasPosting };
+  const r = await saveResume({ profile: ai?.profile ?? resumeProfile(), lead, project, outDir: resumeFolder, pdf: kind === 'pdf', ...(ai ? { plan: ai.plan } : {}) });
+  if (kind === 'pdf' && r.pdf.startsWith('PDF saved')) openFile(r.pdfFile);
+  if (kind === 'docx' && r.docx === 'Word file saved') openFile(r.docxFile);
+  return { name: r.name, pdf: r.pdf, docx: r.docx, ai: Boolean(ai), warnings: r.warnings, passAt: r.passAt, family: r.family, coverage: r.coverage, missing: r.missing, hasPosting: r.hasPosting };
 }
 
 // Automatic: every 30 minutes, take in new jobs from the inbox (n8n puts them there) and make a PDF for

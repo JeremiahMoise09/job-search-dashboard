@@ -71,13 +71,13 @@ export function createApp({ store, inbox, demo = false, openWorkbook, projects =
         await readJson(request);
         return send(200, { file: await openWorkbook(buildWorkbook(withProjects(store.list()))) });
       }
-      const pdfId = Number(pathname.match(/^\/api\/leads\/(\d+)\/resume$/)?.[1]);
-      if (request.method === 'POST' && pdfId) {
+      const [, fileId, fileKind] = pathname.match(/^\/api\/leads\/(\d+)\/(resume|docx)$/) ?? [];
+      if (request.method === 'POST' && fileId) {
         await readJson(request);
-        const lead = withProjects([store.get(pdfId)])[0];
+        const lead = withProjects([store.get(Number(fileId))])[0];
         if (!resumeProfile()) throw new BadRequest('No resume profile yet. Copy sample/resume-profile.json to data/resume/profile.json and fill it in.');
-        if (!makeResume) throw new BadRequest('Making PDFs is not set up here');
-        return send(200, await makeResume(lead));
+        if (!makeResume) throw new BadRequest('Making resume files is not set up here');
+        return send(200, await makeResume(lead, fileKind === 'docx' ? 'docx' : 'pdf'));
       }
       if (request.method === 'PATCH' && id) return send(200, { lead: withProjects([store.update(id, await readJson(request))])[0] });
       const resumeId = Number(pathname.match(/^\/resume\/(\d+)$/)?.[1]);

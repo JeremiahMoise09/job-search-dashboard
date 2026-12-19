@@ -147,6 +147,20 @@ async function loadSdk() {
   return sdk;
 }
 
+// After the first answer, the app reviews it the way a person would and lists what to fix. Only real problems:
+// skill-label openers, thin entries, tech the job does not ask for, numbers, long bullets, repeats, missing keywords,
+// and entries with nothing this job needs. The keyword-count notes are left out (too noisy to send back).
+export function reviewAnswer(answer, plan, facts) {
+  const issues = plan.checks.filter(c => !/keywords?; (?:aim|6 is)/.test(c));
+  for (const e of answer.entries ?? []) if ((e.bullets ?? []).length < 2) issues.push(`${e.title}: has ${(e.bullets ?? []).length} bullet; give it 2 to 4 true bullets.`);
+  for (const { items } of plan.sections) for (const { entry, bullets } of items) {
+    if (entry.kind === 'project' && !bullets.some(b => b.keys.size)) issues.push(`${entry.title}: nothing in it matches this job. Leave it out unless you can tie it to the job's keywords.`);
+  }
+  const canAdd = plan.missing.filter(k => !['Degree', 'Certifications', 'Security clearance', 'Programming language', 'Operating systems'].includes(k));
+  if (canAdd.length) issues.push(`Still missing these keywords: ${canAdd.join(', ')}. Work each into a real sentence where it is true (planned skills only in projects).`);
+  return [...new Set(issues)];
+}
+
 // Asks Claude for the rewritten entries, then plans, checks and scores them like any resume.
 //   client: optional, for tests (anything with messages.parse)
 //   cacheDir: optional folder that keeps each answer, so opening the same resume again costs nothing.
@@ -160,11 +174,11 @@ export async function aiPlan({ profile, base, lead, project, client, videos = lo
   const focus = focusedLibrary(videos, matched.ranked);
   const request = buildRequest({ facts, lead, family, library: focus.text, needed: before.needed.filter(k => !['Degree', 'Certifications', 'Security clearance'].includes(k)) });
   const saved = cacheDir && join(cacheDir, createHash('sha256').update(JSON.stringify(request)).digest('hex').slice(0, 24) + '.json');
+  let format = { type: 'test' };
+  const connect = async () => { if (!client) { const s = await loadSdk(); client = new s.Anthropic(); format = s.format; } };
   let response = saved && existsSync(saved) ? { ...JSON.parse(readFileSync(saved, 'utf8')), reused: true } : null;
   if (!response) {
-    let format;
-    if (!client) { const s = await loadSdk(); client = new s.Anthropic(); format = s.format; }
-    else format = { type: 'test' };
+    await connect();
     response = await client.messages.parse({ ...request, output_config: { ...request.output_config, format } });
     if (saved && response.stop_reason !== 'refusal' && response.parsed_output) {
       mkdirSync(cacheDir, { recursive: true });
@@ -173,17 +187,47 @@ export async function aiPlan({ profile, base, lead, project, client, videos = lo
   }
   if (response.stop_reason === 'refusal') throw new Error('Claude declined to write this resume. Build it without AI instead.');
   if (response.stop_reason === 'max_tokens') throw new Error('Claude ran out of room before finishing. Try again.');
-  const answer = response.parsed_output;
+  let answer = response.parsed_output;
   if (!answer) throw new Error('Claude did not return a resume in the expected shape. Try again.');
-  const { entries, dropped } = checkAnswer(answer, facts);
+  let { entries, dropped } = checkAnswer(answer, facts);
   const held = new Set((facts.certifications ?? []).map(c => c.toLowerCase()));
   const inProgress = [...new Set([...(facts.certificationsInProgress ?? []), ...(answer.certifications_in_progress ?? [])])]
     .filter(c => REAL_CERTS.includes(c) && ![...held].some(h => h.includes(c.toLowerCase()) || c.toLowerCase().includes(h))).slice(0, 3);
-  const rewritten = { ...facts, entries, certificationsInProgress: inProgress };
-  const plan = planResume(rewritten, lead, { project, keepAll: true });
+  let rewritten = { ...facts, entries, certificationsInProgress: inProgress };
+  let plan = planResume(rewritten, lead, { project, keepAll: true });
+
+  // Second pass: send Claude the review once, and keep the fixed answer only if it is at least as good.
+  let refined = response.refined ?? null;
+  // A saved answer from before this step existed (no 'refined' field) is reviewed once too.
+  const issues = response.reused && response.refined !== undefined ? [] : reviewAnswer(answer, plan, facts);
+  if (issues.length) {
+    refined = { issues, kept: false };
+    try {
+    await connect();
+      const second = await client.messages.parse({ ...request, output_config: { ...request.output_config, format },
+        messages: [...request.messages, { role: 'assistant', content: JSON.stringify(answer) },
+          { role: 'user', content: `REVIEW of your answer. Fix only these problems and return the complete answer in the same format. Keep every rule from before.\n- ${issues.join('\n- ')}` }] });
+      const better = second.stop_reason === 'end_turn' && second.parsed_output;
+      if (better) {
+        const fixed = checkAnswer(better, facts);
+        const fixedProfile = { ...rewritten, entries: fixed.entries };
+        const fixedPlan = planResume(fixedProfile, lead, { project, keepAll: true });
+        const problems = p => p.checks.filter(c => !/keywords?; (?:aim|6 is)/.test(c)).length;
+        if (fixedPlan.coverage >= plan.coverage && problems(fixedPlan) <= problems(plan)) {
+          answer = { ...better, tips_used: [...(answer.tips_used ?? []), ...(better.tips_used ?? [])] };
+          ({ entries, dropped } = fixed); rewritten = fixedProfile; plan = fixedPlan; refined.kept = true;
+        }
+        response.usage = { first: response.usage, review: second.usage };
+      }
+    } catch (error) { refined.error = error.message; }
+    if (saved) writeFileSync(saved, JSON.stringify({ stop_reason: 'end_turn', parsed_output: answer, usage: response.usage, refined }));
+  } else if (saved && response.refined === undefined) {
+    refined = { issues: [], kept: false }; // nothing to fix; remember that so it is not checked again
+    writeFileSync(saved, JSON.stringify({ stop_reason: 'end_turn', parsed_output: answer, usage: response.usage, refined }));
+  }
   plan.ai = {
     model: MODEL, before: before.coverage, plannedUsed: answer.planned_skills_used, certsInProgress: inProgress, tipsUsed: answer.tips_used, dropped,
-    videos: videos.length, compared: matched.pieces, sent: focus.sent, bestVideos: focus.bestVideos, usage: response.usage, reused: Boolean(response.reused),
+    videos: videos.length, compared: matched.pieces, sent: focus.sent, bestVideos: focus.bestVideos, usage: response.usage, reused: Boolean(response.reused), refined,
   };
   if (dropped.length) plan.warnings.push(`Claude returned entries that are not in your facts, so they were left out: ${dropped.join(', ')}.`);
   return { plan, profile: rewritten };

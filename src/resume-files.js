@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { planResume, renderResume } from './resume.js';
+import { buildDocx } from './resume-docx.js';
 
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 const CSS = readFileSync(new URL('../public/resume.css', import.meta.url), 'utf8');
@@ -32,7 +33,8 @@ export async function printPdf(htmlFile, pdfFile, edge = EDGE) {
   return 'PDF failed';
 }
 
-export async function saveResume({ profile, lead, project, outDir, edge = EDGE, plan = planResume(profile, lead, { project }) }) {
+//   pdf: false skips the PDF (the Word button only needs the .docx)
+export async function saveResume({ profile, lead, project, outDir, edge = EDGE, plan = planResume(profile, lead, { project }), pdf: wantPdf = true }) {
   const name = resumeName(lead);
   mkdirSync(outDir, { recursive: true });
   const html = join(outDir, `${name}.html`);
@@ -45,8 +47,12 @@ export async function saveResume({ profile, lead, project, outDir, edge = EDGE, 
     plan.hasPosting ? '' : 'No full posting saved: paste it into the job details for a closer match.',
     ...plan.warnings, ...plan.checks,
   ].filter(Boolean).join('\n') + '\n');
-  const pdf = await printPdf(html, join(outDir, `${name}.pdf`), edge);
-  return { name, pdf, pdfFile: join(outDir, `${name}.pdf`), family: plan.family, group: plan.group, passAt: plan.passAt, coverage: plan.coverage,
+  const docxFile = join(outDir, `${name}.docx`);
+  let docx = 'Word file saved';
+  try { writeFileSync(docxFile, await buildDocx(profile, lead, plan)); }
+  catch (error) { docx = error.code === 'EBUSY' || error.code === 'EPERM' ? 'Word file not saved: close it in Word first, then try again' : `Word file failed: ${error.message}`; }
+  const pdf = wantPdf ? await printPdf(html, join(outDir, `${name}.pdf`), edge) : 'no PDF made';
+  return { name, pdf, docx, docxFile, pdfFile: join(outDir, `${name}.pdf`), family: plan.family, group: plan.group, passAt: plan.passAt, coverage: plan.coverage,
     missing: plan.missing, warnings: [...plan.warnings, ...plan.checks], hasPosting: plan.hasPosting };
 }
 
