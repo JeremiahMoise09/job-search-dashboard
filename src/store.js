@@ -19,7 +19,7 @@ export const addDays = (day, count) => {
 export class NotFound extends Error {}
 
 export function openStore(file = ':memory:', { today = localDate } = {}) {
-  const db = new DatabaseSync(file);
+  const db = new DatabaseSync(file, { timeout: 10000 }); // wait up to 10 s if another program is writing
   db.exec(`
     CREATE TABLE IF NOT EXISTS leads (
       id INTEGER PRIMARY KEY,
