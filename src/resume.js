@@ -225,10 +225,15 @@ export function planResume(profile, lead, { project = '' } = {}) {
 
   const met = needed.filter(k => have.has(k));
   const missing = needed.filter(k => !have.has(k));
+  // Skills you said you will learn soon go on the Skills line. A degree, certifications or a clearance can't be added this way.
+  const CANT_ADD = ['Degree', 'Certifications', 'Security clearance', 'Programming language', 'Operating systems'];
+  const added = profile.addMissingSkills === false ? [] : missing.filter(k => !CANT_ADD.includes(k));
+  const skills = [...new Set([...needed, ...family.bonus].filter(k => have.has(k) && !CANT_ADD.includes(k)).concat(added))];
   return {
     family: family.name, group: family.group, source: family.source, passAt: family.passAt ?? 75, needed, fromPosting, met, missing,
     bonus: family.bonus.filter(k => have.has(k)),
     coverage: needed.length ? Math.round((met.length / needed.length) * 100) : 100,
+    added, skills, coverageWithAdded: needed.length ? Math.round(((met.length + added.length) / needed.length) * 100) : 100,
     hasPosting: Boolean(lead.posting?.trim()), sections, checks: [...new Set(checks)], warnings,
   };
 }
@@ -246,7 +251,8 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
   <p class="${plan.coverage >= plan.passAt ? 'good' : 'low'}"><strong>${plan.coverage}%</strong> of the ${plan.needed.length} keywords for a ${esc(plan.family)} job are in your bullets.
   ${plan.coverage >= plan.passAt ? `That passes the ${plan.passAt}% a recruiter looks for.` : `A recruiter wants ${plan.passAt}%. Add true bullets for the missing ones.`}</p>
   ${plan.hasPosting ? '' : '<p class="low">No full posting is saved for this job, so only its title and short summary were used. Paste the posting into the job\'s details for a closer match.</p>'}
-  <h3>Missing</h3>${list(plan.missing.map(k => `${k}: add a bullet only if you have really done this`))}
+  ${plan.added?.length ? `<p>With the skills you plan to learn it is <strong>${plan.coverageWithAdded}%</strong>.</p><h3>Added because you plan to learn them</h3><p>${esc(plan.added.join(', '))}. ${profile.skillsSection === true ? 'They are on your Skills line.' : 'The AI step works them into your project bullets (no skills section, as the videos advise).'} Be ready to show each one in an interview.</p>` : ''}
+  <h3>Missing</h3>${list(plan.missing.filter(k => !plan.added?.includes(k)).map(k => `${k}: needs a real degree, certificate or experience`))}
   ${plan.fromPosting.length ? `<h3>Asked for in this posting</h3><p>${esc(plan.fromPosting.join(', '))}</p>` : ''}
   ${plan.checks.length || plan.warnings.length ? `<h3>Fix before sending</h3>${list([...plan.warnings, ...plan.checks])}` : ''}
   <p class="hint">${plan.source ? `Rules from <a href="${esc(plan.source)}">Headless Headhunter</a>.` : 'General Headless Headhunter rules; no video for this group yet.'} Save as PDF with Ctrl+P. This box is not printed.</p>
@@ -264,5 +270,6 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
   <header><h1>${esc(profile.name)}</h1><p>${safeContact(profile.contact).map(esc).join(' | ')}</p></header>
   <section><h2>Education and Certifications</h2><ul class="plain">${education}${certs}</ul></section>
   ${sections}
+  ${profile.skillsSection === true && plan.skills?.length ? `<section><h2>Skills</h2><p>${esc(plan.skills.join(', '))}</p></section>` : ''}
 </main></body></html>`;
 }

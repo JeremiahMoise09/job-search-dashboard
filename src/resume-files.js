@@ -41,6 +41,7 @@ export async function saveResume({ profile, lead, project, outDir, edge = EDGE }
     `${lead.title} at ${lead.company} (${plan.family} job)`,
     `Keywords covered: ${plan.coverage}% (${plan.met.length} of ${plan.needed.length}). A recruiter wants ${plan.passAt}%.`,
     `Missing: ${plan.missing.join(', ') || 'none'}`,
+    plan.added.length ? `Planned skills to add (you will learn them) (${plan.coverageWithAdded}% with them): ${plan.added.join(', ')}` : '',
     plan.hasPosting ? '' : 'No full posting saved: paste it into the job details for a closer match.',
     ...plan.warnings, ...plan.checks,
   ].filter(Boolean).join('\n') + '\n');
