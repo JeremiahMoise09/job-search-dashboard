@@ -39,13 +39,13 @@ export async function saveResume({ profile, lead, project, outDir, edge = EDGE }
   writeFileSync(html, renderResume(profile, lead, plan, { styles: CSS, report: false }));
   writeFileSync(join(outDir, `${name} - report.txt`), [
     `${lead.title} at ${lead.company} (${plan.family} job)`,
-    `Keywords covered: ${plan.coverage}% (${plan.met.length} of ${plan.needed.length}). A recruiter wants 75%.`,
+    `Keywords covered: ${plan.coverage}% (${plan.met.length} of ${plan.needed.length}). A recruiter wants ${plan.passAt}%.`,
     `Missing: ${plan.missing.join(', ') || 'none'}`,
     plan.hasPosting ? '' : 'No full posting saved: paste it into the job details for a closer match.',
     ...plan.warnings, ...plan.checks,
   ].filter(Boolean).join('\n') + '\n');
   const pdf = await printPdf(html, join(outDir, `${name}.pdf`), edge);
-  return { name, pdf, pdfFile: join(outDir, `${name}.pdf`), family: plan.family, coverage: plan.coverage,
+  return { name, pdf, pdfFile: join(outDir, `${name}.pdf`), family: plan.family, group: plan.group, passAt: plan.passAt, coverage: plan.coverage,
     missing: plan.missing, warnings: [...plan.warnings, ...plan.checks], hasPosting: plan.hasPosting };
 }
 

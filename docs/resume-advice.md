@@ -27,7 +27,7 @@ The rules come from three resume reviews by Headless Headhunter, a corporate rec
 Every job goes into one of three resume groups, shown in the app's **Resume group** column:
 - **Cybersecurity / IT:** help desk and SOC analyst lists.
 - **Software engineer intern:** the software engineer intern list. Embedded and hardware internships go here too.
-- **Machine learning / data science intern:** the data science and data analyst lists.
+- **Machine learning / data science intern:** the data analyst, data science intern and AI / ML engineer intern lists.
 
 The job title decides first (a security title goes to SOC, a plain support title stays help desk even if it mentions AI). If the title doesn't say, the Field from the job scouts decides. Anything else is help desk.
 
@@ -49,6 +49,36 @@ The job title decides first (a security title goes to SOC, a plain support title
 
 **Data analyst** (on screen at 17:25 in the same video): degree and industry; SQL and data visualization (Tableau, Power BI, Looker); influencing stakeholders and explaining technical ideas to non-technical people; how you solved a problem with data, not what the data is; Excel (macros, pivot tables, VLOOKUP), Word, ETL; Python, R, multiple projects and deadlines. Nice to have: cloud, AI.
 
-No separate data science video has been read yet. When you add one, its list replaces or adds to these.
+## Nine more videos (2026-12-18)
+
+Read from YouTube's automatic captions (Firecrawl) and checked against frames. Members-first videos were skipped.
+
+| Group | Videos |
+|---|---|
+| Cybersecurity / IT | [Why Cybersecurity Analysts Can't Get Jobs](https://www.youtube.com/watch?v=QX1YxIj-MZM), [IT Support Specialists DELETE Your Skill and Summary Section](https://www.youtube.com/watch?v=7C6u_OM8pOU), [Cybersecurity Analyst Gets GHOSTED](https://www.youtube.com/watch?v=1QlA-yyF7GY) |
+| Software engineer intern | [How to Make the PERFECT Software Engineer Intern Resume](https://www.youtube.com/watch?v=AhPRLVwOxyM), [Finally GOOD Resumes that Got Software Engineer Interns Hired](https://www.youtube.com/watch?v=iJVDhgL_q2k), [The Trick That Gets You a Software Engineer Internship](https://www.youtube.com/watch?v=kW_VpDdDXDo) |
+| Machine learning / data science intern | [Why You CAN'T Get an AI Engineer Internship](https://www.youtube.com/watch?v=ChVzhx5307o), [Machine Learning Engineers Can't Get Jobs](https://www.youtube.com/watch?v=JTwMpiqa8Oo), [Why Data Analyst Resumes Get DESTROYED by Jobs](https://www.youtube.com/watch?v=_GvtYvs7Rq0) |
+
+**Cyber analyst (newer list):** degree; industry (HIPAA, ISO, military) or clearance; certifications; Python; SIEM; threat detection; incident response; explaining security risk to non-technical people. Extra credit: MITRE ATT&CK, cloud. The older list adds firewalls, IDS/IPS, antivirus, vulnerability management, TCP/IP and PowerShell. He says cyber analyst roles pass at about **50%**, not 75%, so the builder uses 50% for SOC.
+
+**IT support:** the same list as before (all four operating systems, education, customer service, networking and IP, troubleshooting, multitasking and deadlines, industry, Microsoft Office; bonus CompTIA and Microsoft desktop certificate).
+
+**Software engineer intern:** the same list in all three: degree, one language, SQL, APIs, cloud, AI, "maybe OOP", working well with others, taking direction and criticism. Also:
+- Put the tech stack in the first half of the first bullet, and AI in the first three bullets.
+- An internship gets three bullets at most.
+- Hot dogs for interns: Go, MongoDB/NoSQL, Kubernetes, Jira, GitLab, Flask. Git is fine.
+- Model bullet: used Git to manage code changes in weekly Agile meetings with my manager to discuss feedback on my code, applying the changes in the next sprint.
+
+**AI / ML engineer intern:** degree; basic software engineering (language, SQL, APIs, cloud); basic AI (machine learning, RAG, GenAI, agentic AI, tools like PyTorch, scikit-learn, pandas, Pydantic); explaining technical ideas to non-technical people ("one of the most important things"); working with others; taking direction and criticism. The machine learning engineer list adds CI/CD, Databricks, Git and the scale of what you built. Write "machine learning", not "ML". Certifications don't help for these roles.
+
+**Data science intern:** the data scientist list plus teamwork and taking direction. **Data analyst:** the same list as the IT support video.
+
+**Rules he repeats:**
+- Tailor to the job title (job family), not each posting. Personalizing every resume takes time, and applying late lowers your chances (apply within the first 100 applicants). The app does the tailoring automatically, so it adds the posting's keywords without slowing you down.
+- No numbers except dates and phone (sales and leadership aside). The builder warns about counts and money figures.
+- One sentence per bullet, at most three lines, three to six keywords, no keyword twice in one job.
+- One column, no skills section, no summary (except visa, relocating or changing industry), education at the top with only the graduation date.
+
+These lists are his, from postings
 
 These lists are his, from postings he read at the time of each video. He updates them every few months, so they will drift.

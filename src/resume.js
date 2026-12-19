@@ -15,7 +15,7 @@ export const TERMS = [
   term('Customer service', 'customer service', 'customer support', 'customers?'),
   term('Troubleshooting', 'troubleshoot(?:ing|ed|s)?', 'troubleshot'),
   term('Problem solving', 'problem[- ]solving', 'solv(?:e|ed|ing) (?:\\w+ ){0,2}problems?'),
-  term('Networking', 'network(?:ing|s)?'), term('DNS', 'dns'), term('DHCP', 'dhcp'), term('TCP/IP', 'tcp/ip', 'tcp'),
+  term('Networking', 'network(?:ing|s)?'), term('DNS', 'dns'), term('DHCP', 'dhcp'), term('TCP/IP', 'tcp/ip', 'tcp', 'ip address(?:es|ing)?'),
   term('VPN', 'vpns?'), term('LAN/WAN', 'lan/wan', 'lan', 'wan'),
   term('Multitasking', 'multi-?task(?:ing|ed)?'), term('Deadlines', 'deadlines?', 'on time'),
   term('Microsoft 365', 'microsoft 365', 'office 365', 'm365', 'microsoft office', 'ms office'),
@@ -53,10 +53,24 @@ export const TERMS = [
   term('Stakeholders', 'stakeholders?', 'cross[- ]functional', 'influenc(?:e|ed|ing)'),
   term('MLOps', 'ml ?ops', 'deployed (?:a |the |my )?models?', 'model deployment'),
   term('Office apps', 'microsoft office', 'ms office', 'microsoft word', 'ms word', 'powerpoint', 'google sheets', 'excel'),
-  term('Data libraries', 'pandas', 'numpy', 'scikit-learn', 'sklearn', 'spark', 'pyspark'),
+  term('Data libraries', 'pandas', 'numpy', 'scikit-learn', 'sklearn', 'spark', 'pyspark', 'pytorch', 'tensorflow', 'keras', 'pydantic', 'langchain', 'langgraph', 'hugging ?face'),
   term('Data visualization', 'dashboards?', 'data visuali[sz]ation', 'visuali[sz](?:ed|ing|ations?)', 'tableau', 'power ?bi', 'looker', 'charts?'),
-  term('ETL', 'etl'),
+  term('ETL', 'etl', 'elt'),
+  // From the 9 videos read on 2026-12-18 (see docs/resume-advice.md).
+  term('Machine learning', 'machine learning'),
+  term('GenAI / RAG', 'rag', 'retrieval[- ]augmented', 'gen(?:erative)? ?ai', 'agentic', 'ai agents?'),
+  term('Databricks', 'databricks'), term('Git', 'git', 'github'), term('OOP', 'oop', 'object[- ]oriented'),
+  term('Vulnerability management', 'vulnerabilit(?:y|ies)', 'nessus', 'qualys', 'openvas'),
+  term('IDS/IPS', 'ids', 'ips', 'intrusion (?:detection|prevention)', 'snort', 'suricata'),
+  term('Antivirus', 'anti-?virus', 'endpoint protection', 'edr', 'defender'),
+  term('Security clearance', '(?:security|secret) clearance', 'ts/sci'),
 ];
+
+// Words he calls "hot dogs" for a job family: real tech, but not what that job asks for.
+const HOT_DOGS = {
+  'Software engineer intern': [['Go', /\bGo\b(?=[\s,.;)]|$)|\b[Gg]olang\b/], ['MongoDB / NoSQL', /mongo ?db|nosql/i], ['Kubernetes', /kubernetes|k8s/i],
+    ['Jira', /\bjira\b/i], ['GitLab', /gitlab/i], ['Flask', /\bflask\b/i]],
+};
 
 // "Operating systems" counts any one of them, the way the recruiter does.
 const ANY_OS = ['Windows', 'macOS', 'Linux', 'Android', 'iOS'];
@@ -72,19 +86,12 @@ export const FAMILIES = [
     name: 'SOC analyst', group: GROUPS[0],
     title: /\bsoc\b|security|cyber|threat/i, // any security title
     source: 'https://www.youtube.com/watch?v=CCkrnY04XfM',
+    // Lists from CCkrnY04XfM, QX1YxIj-MZM (Python, incident response) and 1QlA-yyF7GY (firewalls, IDS/IPS, TCP/IP).
+    // He says cyber analyst roles pass at about 50%, not 75%.
+    passAt: 50,
     core: ['Degree', 'Certifications', 'SIEM', 'Networking', 'Compliance', 'Security', 'Firewalls', 'Troubleshooting', 'DNS',
-      'MITRE ATT&CK', 'Explaining to non-technical people', 'Threat hunting', 'Threat detection'],
-    bonus: ['Python', 'Bash', 'CI/CD', 'Cloud'],
-  },
-  {
-    // His "Data Science" list. He says data science and gen AI are different job families.
-    // Teamwork and taking feedback come from the internship video, where he says interns need them most.
-    name: 'Machine learning / data science intern', group: GROUPS[2],
-    title: /machine learning|\bml\b|\bai\b|artificial intelligence|data scien|data engineer|deep learning|computer vision|\bnlp\b|\bllms?\b/i,
-    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI&t=735',
-    core: ['Degree', 'Python', 'SQL', 'Data analysis', 'Explaining to non-technical people', 'Stakeholders', 'MLOps',
-      'Office apps', 'AI', 'Data libraries', 'Data visualization'],
-    bonus: ['R', 'Cloud', 'Teamwork', 'Taking feedback', 'Certifications'],
+      'MITRE ATT&CK', 'Explaining to non-technical people', 'Threat hunting', 'Threat detection', 'Python', 'Incident response'],
+    bonus: ['Bash', 'PowerShell', 'CI/CD', 'Cloud', 'TCP/IP', 'IDS/IPS', 'Vulnerability management', 'Antivirus', 'Security clearance'],
   },
   {
     // His "Analytics Engineer / Data Analyst" list. "Nice to have: Cloud, AI."
@@ -96,16 +103,39 @@ export const FAMILIES = [
     bonus: ['R', 'Cloud', 'AI'],
   },
   {
+    // His "Data Science" list (1FF7rIMzAuI 12:15). He says data science and gen AI are different job families.
+    // _GvtYvs7Rq0: a data science intern needs the data scientist list plus teamwork and taking direction.
+    name: 'Machine learning / data science intern', group: GROUPS[2],
+    title: /data scien|data engineer|statistic|quantitative/i,
+    source: 'https://www.youtube.com/watch?v=_GvtYvs7Rq0',
+    core: ['Degree', 'Python', 'SQL', 'Data analysis', 'Explaining to non-technical people', 'Stakeholders', 'MLOps',
+      'Office apps', 'AI', 'Data libraries', 'Data visualization', 'Teamwork', 'Taking feedback'],
+    bonus: ['R', 'Cloud'],
+  },
+  {
+    // ChVzhx5307o (AI engineer intern) and JTwMpiqa8Oo (machine learning engineer). Write "machine learning", not "ML".
+    // Certifications don't move the needle for these roles, he says.
+    name: 'AI / ML engineer intern', group: GROUPS[2],
+    title: /machine learning|\bml\b|\bai\b|artificial intelligence|deep learning|computer vision|\bnlp\b|\bllms?\b|gen ?ai/i,
+    source: 'https://www.youtube.com/watch?v=ChVzhx5307o',
+    core: ['Degree', 'Programming language', 'SQL', 'APIs', 'Cloud', 'Machine learning', 'Data libraries',
+      'Explaining to non-technical people', 'Teamwork', 'Taking feedback'],
+    bonus: ['GenAI / RAG', 'CI/CD', 'Git', 'Databricks', 'MLOps'],
+  },
+  {
     name: 'Software engineer intern', group: GROUPS[1],
     title: /\bsoftware\b|\bdeveloper\b|\bswe\b|full[- ]?stack|back[- ]?end|front[- ]?end|programm(?:er|ing)/i,
     source: 'https://www.youtube.com/watch?v=hy1zVyZSPcI',
+    // Same list in AhPRLVwOxyM, iJVDhgL_q2k and kW_VpDdDXDo, with "maybe OOP". Put the stack in the first half of
+    // the first bullet, and AI in the first three bullets.
+    stackFirst: true,
     core: ['Degree', 'Programming language', 'SQL', 'APIs', 'Cloud', 'AI', 'Teamwork', 'Taking feedback'],
-    bonus: ['HTML', 'CSS', 'Certifications'],
+    bonus: ['OOP', 'Git', 'HTML', 'CSS'],
   },
   {
     name: 'Help desk', group: GROUPS[0],
     title: /.*/, // The default: IT support, service desk, technician and the like.
-    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI',
+    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI', // same list again in 7C6u_OM8pOU
     core: ['Operating systems', 'Degree', 'Customer service', 'Troubleshooting', 'Problem solving', 'Networking', 'DNS', 'DHCP',
       'TCP/IP', 'VPN', 'Multitasking', 'Deadlines', 'Microsoft 365', 'Active Directory', 'Ticketing system'],
     // Ticketing (he names Jira), PowerShell and the Microsoft desktop certificate come from the list shown on screen.
@@ -154,6 +184,10 @@ export function checkBullet(text) {
   if (/\d\s*%|percent/i.test(text)) notes.push('uses a percentage; say the reason instead');
   if (!PAST.test(text.trim().split(/\s+/)[0] ?? '')) notes.push('should start with a past-tense verb');
   if (PLACEHOLDER.test(text)) notes.push('still has a [placeholder]');
+  if (/\$\s?\d|\b\d[\d,.]*\+?\s*(?:k|m|x|users|hours|tickets|clients|customers|students|devices|computers|machines|endpoints|projects|teams|people|requests)\b/i.test(text))
+    notes.push('has a count or money figure; he says the only numbers a resume needs are dates (sales and leadership aside)');
+  if (text.length > 300) notes.push('is longer than 3 lines; keep it to one sentence of at most 3 lines');
+  if (/\bml\b/i.test(text) && !/machine learning/i.test(text)) notes.push('says "ML"; write "machine learning", since a reader may not know the short form');
   return notes;
 }
 
@@ -196,7 +230,7 @@ export function planResume(profile, lead, { project = '' } = {}) {
   };
   let left = pool;
   while ([...chosen.values()].flat().length < MAX_TOTAL) {
-    left = left.filter(item => chosen.get(item.e).length < MAX_PER_ENTRY);
+    left = left.filter(item => chosen.get(item.e).length < (/\bintern/i.test(entries[item.e].title) ? 3 : MAX_PER_ENTRY));
     const best = left.reduce((top, item) => (!top || score(item) > score(top) ? item : top), null);
     if (!best || score(best) <= 0) break; // nothing useful left
     chosen.get(best.e).push(best);
@@ -223,7 +257,16 @@ export function planResume(profile, lead, { project = '' } = {}) {
   const checks = [];
   for (const { items } of sections) for (const { entry, bullets } of items) {
     const seen = new Map();
+    if (family.stackFirst && bullets[0]) {
+      const text = bullets[0].text;
+      const at = Math.min(...TERMS.filter(t => ANY_LANGUAGE.includes(t.name) || ['SQL', 'APIs', 'Cloud', 'AI', 'HTML', 'CSS'].includes(t.name))
+        .map(t => text.search(t.re)).filter(i => i >= 0));
+      if (!(at <= text.length / 2)) checks.push(`${entry.title}: put the tech stack in the first half of the first bullet. Readers skip a stack buried at the end.`);
+    }
     for (const bullet of bullets) {
+      for (const [name, re] of HOT_DOGS[family.name] ?? []) {
+        if (re.test(bullet.text)) checks.push(`${entry.title}: ${name} is a "hot dog" for ${family.name.toLowerCase()} jobs (real tech, but not what they ask for). Swap it for a keyword on the list if you can.`);
+      }
       for (const note of checkBullet(bullet.text)) checks.push(`${entry.title}: "${bullet.text.slice(0, 60)}..." ${note}.`);
       for (const k of bullet.keys) {
         if (k === 'Operating systems') continue;
@@ -239,7 +282,7 @@ export function planResume(profile, lead, { project = '' } = {}) {
   const met = needed.filter(k => have.has(k));
   const missing = needed.filter(k => !have.has(k));
   return {
-    family: family.name, group: family.group, source: family.source, needed, fromPosting, met, missing,
+    family: family.name, group: family.group, source: family.source, passAt: family.passAt ?? 75, needed, fromPosting, met, missing,
     bonus: family.bonus.filter(k => have.has(k)),
     coverage: needed.length ? Math.round((met.length / needed.length) * 100) : 100,
     hasPosting: Boolean(lead.posting?.trim()), sections, checks: [...new Set(checks)], warnings,
@@ -252,8 +295,8 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
   const list = items => items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '<p>None.</p>';
   const reportHtml = !report ? '' : `<aside class="report">
   <h2>How this resume fits ${esc(lead.title)} at ${esc(lead.company)}</h2>
-  <p class="${plan.coverage >= 75 ? 'good' : 'low'}"><strong>${plan.coverage}%</strong> of the ${plan.needed.length} keywords for a ${esc(plan.family)} job are in your bullets.
-  ${plan.coverage >= 75 ? 'That passes the 75% a recruiter looks for.' : 'A recruiter wants 75%. Add true bullets for the missing ones.'}</p>
+  <p class="${plan.coverage >= plan.passAt ? 'good' : 'low'}"><strong>${plan.coverage}%</strong> of the ${plan.needed.length} keywords for a ${esc(plan.family)} job are in your bullets.
+  ${plan.coverage >= plan.passAt ? `That passes the ${plan.passAt}% a recruiter looks for.` : `A recruiter wants ${plan.passAt}%. Add true bullets for the missing ones.`}</p>
   ${plan.hasPosting ? '' : '<p class="low">No full posting is saved for this job, so only its title and short summary were used. Paste the posting into the job\'s details for a closer match.</p>'}
   <h3>Missing</h3>${list(plan.missing.map(k => `${k}: add a bullet only if you have really done this`))}
   ${plan.fromPosting.length ? `<h3>Asked for in this posting</h3><p>${esc(plan.fromPosting.join(', '))}</p>` : ''}

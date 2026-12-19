@@ -87,3 +87,19 @@ test('three resume groups: title decides first, then the Field from the job scou
   for (const k of ['Data visualization', 'SQL', 'Data libraries', 'Stakeholders', 'Data analysis']) assert.ok(found.has(k), k);
   assert.ok(!keywordsIn('Worked in R&D').has('R'));
 });
+
+test('rules from the 9 videos: hot dogs, stack first, numbers, ML spelled out, cyber passes at 50%', () => {
+  assert.ok(checkBullet('Built a dashboard for 300 users with Python, SQL and Tableau').some(n => n.includes('only numbers')));
+  assert.ok(checkBullet('Trained an ML model in Python with SQL and pandas').some(n => n.includes('machine learning')));
+  assert.equal(groupOf({ title: 'Machine Learning Engineer Intern', field: 'AI / Data' }), 'Machine learning / data science intern');
+  const profile = { name: 'Test', education: [{ degree: 'BS', school: 'X', status: '2026' }], entries: [{ kind: 'project', title: 'Bot intern', org: 'Lab',
+    bullets: ['Worked with my team so our support staff could find answers faster by building a chatbot in Python, SQL and Go',
+      'Used Jira and Git with my manager to apply code review feedback each sprint', 'Built an API in Python on AWS cloud with SQL',
+      'Built a second API in Java with SQL on AWS cloud'] }] };
+  const plan = planResume(profile, { title: 'Software Engineer Intern', company: 'X' });
+  assert.ok(plan.checks.some(c => c.includes('Go is a "hot dog"')));
+  assert.ok(plan.checks.some(c => c.includes('Jira is a "hot dog"')));
+  assert.ok(plan.checks.some(c => c.includes('first half of the first bullet')) || plan.sections[0].items[0].bullets[0].text.startsWith('Built'));
+  assert.ok(plan.sections[0].items[0].bullets.length <= 3, 'internships get 3 bullets at most');
+  assert.equal(planResume(profile, { title: 'SOC Analyst', company: 'X' }).passAt, 50);
+});

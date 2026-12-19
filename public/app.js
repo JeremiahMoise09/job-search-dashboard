@@ -87,7 +87,7 @@ async function makePdf(id, button) {
   button.disabled = true; button.textContent = 'Making the PDF…'; result.textContent = '';
   try {
     const r = await api(`/api/leads/${id}/resume`, 'POST', {});
-    result.textContent = `${r.pdf}. ${r.coverage}% of the ${r.family.toLowerCase()} keywords (a recruiter wants 75%).`
+    result.textContent = `${r.pdf}. ${r.coverage}% of the ${r.family.toLowerCase()} keywords (a recruiter wants ${r.passAt ?? 75}%).`
       + (r.missing.length ? ` Missing: ${r.missing.join(', ')}. Add a bullet only if you have really done it.` : '')
       + (r.hasPosting ? '' : ' Paste the full posting above for a closer match.');
   } catch (error) { result.textContent = error.message; }
