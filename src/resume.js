@@ -63,7 +63,7 @@ export const TERMS = [
   term('Vulnerability management', 'vulnerabilit(?:y|ies)', 'nessus', 'qualys', 'openvas'),
   term('IDS/IPS', 'ids', 'ips', 'intrusion (?:detection|prevention)', 'snort', 'suricata'),
   term('Antivirus', 'anti-?virus', 'endpoint protection', 'edr', 'defender'),
-  term('Security clearance', '(?:security|secret) clearance', 'ts/sci'),
+  term('Security clearance', '(?:security|secret) clearance', 'ts/sci', 'dod', 'military'),
 ];
 
 // Words he calls "hot dogs" for a job family: real tech, but not what that job asks for.
