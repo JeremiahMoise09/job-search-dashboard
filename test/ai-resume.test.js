@@ -21,7 +21,7 @@ test('merges both resumes without duplicate certifications', () => {
 test('the request caches the rules and every video, and puts the job after them', () => {
   const req = buildRequest({ facts: mergeFacts(profile, base), lead, family: familyFor(lead), library: videoLibrary(videos) });
   assert.equal(req.model, MODEL);
-  assert.equal(req.system.at(-1).cache_control.ttl, '1h');
+  assert.equal(req.system.at(-1).cache_control.type, 'ephemeral');
   assert.match(req.system.at(-1).text, /You need troubleshooting/);
   assert.match(req.messages[0].content, /IT Help Desk Technician at Acme/);
   assert.doesNotMatch(req.system.map(s => s.text).join(''), /Acme/, 'nothing per-job in the cached part');
@@ -62,4 +62,21 @@ test('finds entries by id even when Claude adds org and dates to the title', asy
   const items = plan.sections.flatMap(s => s.items).map(i => [i.entry.title, i.entry.org]);
   assert.deepEqual(items.sort(), [['Clerk', 'Shop'], ['Service Desk Lab', 'Home lab']].sort());
   assert.deepEqual(plan.ai.dropped, []);
+});
+
+test('the same request is answered from the saved copy, without calling Claude again', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const cacheDir = mkdtempSync(tmpdir() + '/ai-answers-');
+  let calls = 0;
+  const client = { messages: { parse: async () => { calls++; return { stop_reason: 'end_turn', usage: { output_tokens: 5 },
+    parsed_output: { entries: [{ id: 1, title: 'Clerk', bullets: ['Helped customers with troubleshooting.'] }], planned_skills_used: [], tips_used: [] } }; } } };
+  const first = await aiPlan({ profile, base, lead, client, videos, cacheDir });
+  const second = await aiPlan({ profile, base, lead, client, videos, cacheDir });
+  assert.equal(calls, 1);
+  assert.equal(first.plan.ai.reused, false);
+  assert.equal(second.plan.ai.reused, true);
+  assert.equal(second.plan.coverage, first.plan.coverage);
+  await aiPlan({ profile, base, lead: { ...lead, requirements: 'Python' }, client, videos, cacheDir });
+  assert.equal(calls, 2, 'a changed posting asks Claude again');
 });

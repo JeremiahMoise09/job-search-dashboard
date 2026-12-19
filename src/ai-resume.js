@@ -3,10 +3,15 @@
 // The app's own checks and score run on the result, like on a resume built without AI.
 //
 // Needs @anthropic-ai/sdk and zod, and Claude credentials (`ant auth login`, or ANTHROPIC_API_KEY in .env).
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { familyFor, planResume, GROUPS } from './resume.js';
 import { loadVideos, matchTips } from './video-tips.js';
 
-export const MODEL = 'claude-opus-5-5';
+// Haiku 5.5 is the cheapest Claude model, so the credits last. Set RESUME_MODEL=claude-opus-5-5 in .env
+// for a stronger (about 40 times pricier) model.
+export const MODEL = process.env.RESUME_MODEL || 'claude-haiku-5-5';
 
 // Your resume facts from both places: the builder profile (projects, Home Depot, FIU, certifications)
 // and your own resume file (tutoring, IT work, research group, coursework).
@@ -67,7 +72,7 @@ export function buildRequest({ facts, lead, family, library, ranked = [] }) {
     output_config: { effort: 'medium' },
     system: [
       { type: 'text', text: RULES },
-      { type: 'text', text: `VIDEO NOTES (all videos):\n\n${library}`, cache_control: { type: 'ephemeral', ttl: '1h' } },
+      { type: 'text', text: `VIDEO NOTES (all videos):\n\n${library}`, cache_control: { type: 'ephemeral' } }, // 5 minutes: cheaper to write than 1 hour
     ],
     messages: [{ role: 'user', content: `${job}\n\nFACTS:\n${factsText}\n\nPLANNED SKILLS: ${(facts.planned ?? []).join(', ') || 'none'}` }],
   };
@@ -105,17 +110,27 @@ async function loadSdk() {
 
 // Asks Claude for the rewritten entries, then plans, checks and scores them like any resume.
 //   client: optional, for tests (anything with messages.parse)
-export async function aiPlan({ profile, base, lead, project, client, videos = loadVideos() }) {
+//   cacheDir: optional folder that keeps each answer, so opening the same resume again costs nothing.
+//   An answer is reused only when everything sent to Claude is the same (job, facts, notes, model).
+export async function aiPlan({ profile, base, lead, project, client, videos = loadVideos(), cacheDir }) {
   const facts = mergeFacts(profile, base);
   const family = familyFor(lead);
   const before = planResume(facts, lead, { project });
   facts.planned = before.added;
   const ranked = matchTips({ wanted: before.needed.concat(family.bonus), words: [...family.name.split(/\W+/), ...lead.title.split(/\W+/)], videos }).ranked;
   const request = buildRequest({ facts, lead, family, library: videoLibrary(videos), ranked });
-  let format;
-  if (!client) { const s = await loadSdk(); client = new s.Anthropic(); format = s.format; }
-  else format = { type: 'test' };
-  const response = await client.messages.parse({ ...request, output_config: { ...request.output_config, format } });
+  const saved = cacheDir && join(cacheDir, createHash('sha256').update(JSON.stringify(request)).digest('hex').slice(0, 24) + '.json');
+  let response = saved && existsSync(saved) ? { ...JSON.parse(readFileSync(saved, 'utf8')), reused: true } : null;
+  if (!response) {
+    let format;
+    if (!client) { const s = await loadSdk(); client = new s.Anthropic(); format = s.format; }
+    else format = { type: 'test' };
+    response = await client.messages.parse({ ...request, output_config: { ...request.output_config, format } });
+    if (saved && response.stop_reason !== 'refusal' && response.parsed_output) {
+      mkdirSync(cacheDir, { recursive: true });
+      writeFileSync(saved, JSON.stringify({ stop_reason: response.stop_reason, parsed_output: response.parsed_output, usage: response.usage }));
+    }
+  }
   if (response.stop_reason === 'refusal') throw new Error('Claude declined to write this resume. Build it without AI instead.');
   if (response.stop_reason === 'max_tokens') throw new Error('Claude ran out of room before finishing. Try again.');
   const answer = response.parsed_output;
@@ -125,7 +140,7 @@ export async function aiPlan({ profile, base, lead, project, client, videos = lo
   const plan = planResume(rewritten, lead, { project });
   plan.ai = {
     model: MODEL, before: before.coverage, plannedUsed: answer.planned_skills_used, tipsUsed: answer.tips_used, dropped,
-    videos: videos.length, usage: response.usage,
+    videos: videos.length, usage: response.usage, reused: Boolean(response.reused),
   };
   if (dropped.length) plan.warnings.push(`Claude returned entries that are not in your facts, so they were left out: ${dropped.join(', ')}.`);
   return { plan, profile: rewritten };

@@ -55,7 +55,7 @@ const baseFile = here('data/resume/base.json');
 const baseResume = () => (existsSync(baseFile) ? JSON.parse(readFileSync(baseFile, 'utf8')) : null);
 // "Build resume" and "Make resume PDF" ask Claude when .env has RESUME_AI=claude. Automatic builds never do.
 const aiResume = !demo && process.env.RESUME_AI === 'claude'
-  ? (lead, project) => aiPlan({ profile: resumeProfile(), base: baseResume(), lead, project })
+  ? (lead, project) => aiPlan({ profile: resumeProfile(), base: baseResume(), lead, project, cacheDir: here('data/resume/ai-answers') })
   : null;
 
 async function makeResume(lead) {
