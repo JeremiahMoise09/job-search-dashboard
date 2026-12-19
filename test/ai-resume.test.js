@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { aiPlan, buildRequest, mergeFacts, videoLibrary, MODEL } from '../src/ai-resume.js';
+import { familyFor } from '../src/resume.js';
+
+const profile = {
+  name: 'Sam Doe', contact: ['555 0100'], education: [{ degree: 'BS Computer Science', school: 'State U', status: 'May 2026' }],
+  certifications: ['CompTIA A+'],
+  entries: [{ kind: 'project', title: 'Service Desk Lab', org: 'Home lab', dates: 'Dec 2026', bullets: ['Built a lab.'] }],
+};
+const base = { certifications: ['comptia a+', 'Coursera: AI'], coursework: 'Networks', entries: [{ kind: 'job', org: 'Shop', title: 'Clerk', dates: 'June 2024 - Present', bullets: ['Helped customers.'] }] };
+const lead = { title: 'IT Help Desk Technician', company: 'Acme', requirements: 'Active Directory, ticketing', posting: '' };
+const videos = [{ id: 'v1', title: 'Help desk video', lists: [{ time: '0:00', text: 'IT Support\nTroubleshooting' }], pieces: [{ time: '0:05', text: 'You need troubleshooting.' }] }];
+
+test('merges both resumes without duplicate certifications', () => {
+  const f = mergeFacts(profile, base);
+  assert.deepEqual(f.certifications, ['CompTIA A+', 'Coursera: AI']);
+  assert.deepEqual(f.entries.map(e => [e.kind, e.title, e.org]), [['project', 'Service Desk Lab', 'Home lab'], ['job', 'Clerk', 'Shop']]);
+});
+
+test('the request caches the rules and every video, and puts the job after them', () => {
+  const req = buildRequest({ facts: mergeFacts(profile, base), lead, family: familyFor(lead), library: videoLibrary(videos) });
+  assert.equal(req.model, MODEL);
+  assert.equal(req.system.at(-1).cache_control.ttl, '1h');
+  assert.match(req.system.at(-1).text, /You need troubleshooting/);
+  assert.match(req.messages[0].content, /IT Help Desk Technician at Acme/);
+  assert.doesNotMatch(req.system.map(s => s.text).join(''), /Acme/, 'nothing per-job in the cached part');
+});
+
+test('keeps real entries with their real dates and drops invented ones', async () => {
+  let sent;
+  const client = { messages: { parse: async req => { sent = req; return {
+    stop_reason: 'end_turn', usage: {},
+    parsed_output: { entries: [
+      { title: 'Clerk', bullets: ['Resolved customer issues with troubleshooting and Active Directory account resets.'] },
+      { title: 'Senior Engineer at Google', bullets: ['Invented.'] },
+    ], planned_skills_used: ['Active Directory'], tips_used: [{ video: 'v1', time: '0:05', tip: 'troubleshooting' }] },
+  }; } } };
+  const { plan } = await aiPlan({ profile, base, lead, client, videos });
+  assert.ok(sent.messages[0].content.includes('PLANNED SKILLS'));
+  const items = plan.sections.flatMap(s => s.items);
+  assert.deepEqual(items.map(i => [i.entry.title, i.entry.org, i.entry.dates]), [['Clerk', 'Shop', 'June 2024 - Present']]);
+  assert.deepEqual(plan.ai.dropped, ['Senior Engineer at Google']);
+  assert.ok(plan.warnings.some(w => /not in your facts/.test(w)));
+  assert.ok(plan.met.includes('Active Directory'));
+});
+
+test('a refusal becomes a plain error', async () => {
+  const client = { messages: { parse: async () => ({ stop_reason: 'refusal', usage: {} }) } };
+  await assert.rejects(aiPlan({ profile, base, lead, client, videos }), /declined/);
+});

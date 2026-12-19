@@ -8,6 +8,7 @@ import { localDate, openStore } from './src/store.js';
 import { labelProjects, projectFor, readProjects } from './src/projects.js';
 import { importInbox } from './src/inbox.js';
 import { buildMissing, saveResume } from './src/resume-files.js';
+import { aiPlan } from './src/ai-resume.js';
 import { createApp } from './src/http.js';
 
 const here = name => fileURLToPath(new URL(name, import.meta.url));
@@ -48,8 +49,19 @@ const resumeProfile = () => (existsSync(profileFile) ? JSON.parse(readFileSync(p
 
 // "Make resume PDF": save the tailored resume for one job and open it.
 const resumeFolder = demo ? join(tmpdir(), 'job-search-demo-resumes') : here('data/resumes');
+// Your own resume file, imported with scripts/import-resume.mjs (private).
+const baseFile = here('data/resume/base.json');
+const baseResume = () => (existsSync(baseFile) ? JSON.parse(readFileSync(baseFile, 'utf8')) : null);
+// "Build resume" and "Make resume PDF" ask Claude when .env has RESUME_AI=claude. Automatic builds never do.
+const aiResume = !demo && process.env.RESUME_AI === 'claude'
+  ? (lead, project) => aiPlan({ profile: resumeProfile(), base: baseResume(), lead, project })
+  : null;
+
 async function makeResume(lead) {
-  const r = await saveResume({ profile: resumeProfile(), lead, project: projectFor(lead, projects())?.folder, outDir: resumeFolder });
+  const project = projectFor(lead, projects())?.folder;
+  let ai = null;
+  if (aiResume) { try { ai = await aiResume(lead, project); } catch (error) { console.log(`Claude was not used for ${lead.title}: ${error.message}`); } }
+  const r = await saveResume({ profile: ai?.profile ?? resumeProfile(), lead, project, outDir: resumeFolder, ...(ai ? { plan: ai.plan } : {}) });
   if (r.pdf.startsWith('PDF saved')) openFile(r.pdfFile);
   return { name: r.name, pdf: r.pdf, family: r.family, coverage: r.coverage, missing: r.missing, hasPosting: r.hasPosting };
 }
@@ -70,7 +82,7 @@ async function autoResumes() {
 }
 if (!demo) { setTimeout(autoResumes, 60_000); setInterval(autoResumes, 30 * 60_000); }
 
-const app = createApp({ store, inbox, demo, openWorkbook, projects, resumeProfile, makeResume, theme: demo ? null : here('data/theme') });
+const app = createApp({ store, inbox, demo, openWorkbook, projects, resumeProfile, makeResume, aiResume, theme: demo ? null : here('data/theme') });
 app.on('error', error => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is busy. The dashboard may already be running: http://localhost:${port}` : error.message);

@@ -38,7 +38,7 @@ async function readJson(request) {
   try { return JSON.parse(body); } catch { throw new BadRequest('That JSON could not be read'); }
 }
 
-export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme, resumeProfile = () => null, makeResume }) {
+export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme, resumeProfile = () => null, makeResume, aiResume }) {
   const themed = name => (theme && existsSync(join(theme, name)) ? join(theme, name) : null);
   // Each job also gets its resume group (Cybersecurity / IT, Software engineer intern, or Machine learning / data science intern).
   const withProjects = leads => labelProjects(leads, projects()).map(l => ({ ...l, resume_group: groupOf(l) }));
@@ -83,8 +83,17 @@ export function createApp({ store, inbox, demo = false, openWorkbook, projects =
       if (request.method === 'GET' && resumeId) {
         const lead = store.get(resumeId);
         const profile = resumeProfile();
+        const project = projectFor(lead, projects())?.folder;
+        let plan, used = profile, aiError = '';
+        if (profile && aiResume) {
+          try { ({ plan, profile: used } = await aiResume(lead, project)); } catch (error) { aiError = error.message; }
+        }
+        if (profile && !plan) {
+          plan = planResume(profile, lead, { project });
+          if (aiError) plan.warnings.unshift(`Claude was not used (${aiError}). This version was built without AI.`);
+        }
         const html = profile
-          ? renderResume(profile, lead, planResume(profile, lead, { project: projectFor(lead, projects())?.folder }))
+          ? renderResume(used, lead, plan)
           : '<!DOCTYPE html><meta charset="utf-8"><title>Resume</title><p>No resume profile yet. Copy sample/resume-profile.json to data/resume/profile.json and fill it in.</p>';
         response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return response.end(html);

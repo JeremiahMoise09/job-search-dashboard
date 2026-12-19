@@ -31,8 +31,7 @@ export async function printPdf(htmlFile, pdfFile, edge = EDGE) {
   return 'PDF failed';
 }
 
-export async function saveResume({ profile, lead, project, outDir, edge = EDGE }) {
-  const plan = planResume(profile, lead, { project });
+export async function saveResume({ profile, lead, project, outDir, edge = EDGE, plan = planResume(profile, lead, { project }) }) {
   const name = resumeName(lead);
   mkdirSync(outDir, { recursive: true });
   const html = join(outDir, `${name}.html`);
