@@ -85,20 +85,30 @@ const PAGE = `(() => {
   return 'ready';
 })()`;
 
+// A real mouse click on YouTube's Skip button, sent through the debugging port. It reaches the page even when
+// other windows cover Edge, so nothing on the screen has to move. A script click alone is sometimes ignored.
+const clickSkip = async at => {
+  if (!at) return;
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+  log('clicked Skip on an ad');
+};
+
 const TAKE = `(() => {
   if (!window.__tx) return { missing: true };
   const tx = window.__tx, video = document.querySelector('video.html5-main-video') || document.querySelector('video');
   const player = document.getElementById('movie_player');
   const ad = !!(player && player.classList.contains('ad-showing'));
   if (!ad && video && ${START} && video.currentTime < ${START} - 5 && !tx.jumped) { video.currentTime = ${START}; tx.jumped = true; }
-  if (ad) { const skip = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern'); if (skip) skip.click(); }
+  const sb = ad && [...document.querySelectorAll('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern')].find(b => b.offsetParent); const sr = sb && sb.getBoundingClientRect(); const skipAt = sr && sr.width ? { x: sr.x + sr.width / 2, y: sr.y + sr.height / 2 } : null;
+  if (sb) sb.click();
   if (video && video.paused && !video.ended) video.play().catch(() => {}); // ads can stall paused too
   let total = 0; for (const c of tx.chunks) total += c.length;
   const all = new Int16Array(total); let o = 0; for (const c of tx.chunks) { all.set(c, o); o += c.length; }
   const at = tx.at; tx.chunks = []; tx.at = null;
   let s = ''; const bytes = new Uint8Array(all.buffer);
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return { pcm: btoa(s), at, ad, ads: tx.ads, time: video ? video.currentTime : 0, duration: video ? video.duration : 0,
+  return { pcm: btoa(s), at, ad, skipAt, ads: tx.ads, time: video ? video.currentTime : 0, duration: video ? video.duration : 0,
     ended: video ? video.ended : false, title: document.title };
 })()`;
 
@@ -176,7 +186,7 @@ log(`Recording ${id} into ${outFile}`);
 let lastProgress = Date.now(), lastTime = -1, reloads = 0, firstTitle = '';
 while (true) {
   await sleep(4000);
-  try { info = await run(TAKE); } catch (error) {
+  try { info = await run(TAKE); await clickSkip(info.skipAt); } catch (error) {
     log(`page: ${error.message.split('\n')[0]}`);
     if (!(await tabOpen())) { log('the video tab was closed'); break; }
     continue;

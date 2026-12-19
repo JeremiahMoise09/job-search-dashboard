@@ -1,0 +1,210 @@
+{
+  "about": "Keyword lists for each job family, from Headless Headhunter videos (see docs/resume-advice.md). Edit this file to add a family; no code changes needed. \"title\" is a regular expression tested on the job title. Families are tried in this order; Help desk is the default and must stay last. passAt is the coverage a recruiter wants (75 if left out). hotDogs are real tech that this family does not ask for.",
+  "groups": [
+    "Cybersecurity / IT",
+    "Software engineer intern",
+    "Machine learning / data science intern"
+  ],
+  "families": [
+    {
+      "name": "SOC analyst",
+      "group": "Cybersecurity / IT",
+      "note": "Lists from CCkrnY04XfM, QX1YxIj-MZM (Python, incident response) and 1QlA-yyF7GY (firewalls, IDS/IPS, TCP/IP). He says cyber analyst roles pass at about 50%.",
+      "source": "https://www.youtube.com/watch?v=CCkrnY04XfM",
+      "title": "\\bsoc\\b|security|cyber|threat",
+      "passAt": 50,
+      "core": [
+        "Degree",
+        "Certifications",
+        "SIEM",
+        "Networking",
+        "Compliance",
+        "Security",
+        "Firewalls",
+        "Troubleshooting",
+        "DNS",
+        "MITRE ATT&CK",
+        "Explaining to non-technical people",
+        "Threat hunting",
+        "Threat detection",
+        "Python",
+        "Incident response"
+      ],
+      "bonus": [
+        "Bash",
+        "PowerShell",
+        "CI/CD",
+        "Cloud",
+        "TCP/IP",
+        "IDS/IPS",
+        "Vulnerability management",
+        "Antivirus",
+        "Security clearance"
+      ]
+    },
+    {
+      "name": "Data analyst",
+      "group": "Machine learning / data science intern",
+      "note": "His \"Analytics Engineer / Data Analyst\" list (1FF7rIMzAuI 17:25), same in _GvtYvs7Rq0. \"Nice to have: Cloud, AI.\"",
+      "source": "https://www.youtube.com/watch?v=1FF7rIMzAuI&t=1045",
+      "title": "data analy|business (?:intelligence|analy)|\\bbi\\b|analytics (?:engineer|intern|analyst)",
+      "core": [
+        "Degree",
+        "SQL",
+        "Data visualization",
+        "Stakeholders",
+        "Explaining to non-technical people",
+        "Problem solving",
+        "Excel",
+        "ETL",
+        "Python",
+        "Deadlines"
+      ],
+      "bonus": [
+        "R",
+        "Cloud",
+        "AI"
+      ]
+    },
+    {
+      "name": "Machine learning / data science intern",
+      "group": "Machine learning / data science intern",
+      "note": "His \"Data Science\" list (1FF7rIMzAuI 12:15). _GvtYvs7Rq0: a data science intern also needs teamwork and taking direction. Data science and gen AI are different families.",
+      "source": "https://www.youtube.com/watch?v=_GvtYvs7Rq0",
+      "title": "data scien|data engineer|statistic|quantitative",
+      "core": [
+        "Degree",
+        "Python",
+        "SQL",
+        "Data analysis",
+        "Explaining to non-technical people",
+        "Stakeholders",
+        "MLOps",
+        "Office apps",
+        "AI",
+        "Data libraries",
+        "Data visualization",
+        "Teamwork",
+        "Taking feedback"
+      ],
+      "bonus": [
+        "R",
+        "Cloud"
+      ]
+    },
+    {
+      "name": "AI / ML engineer intern",
+      "group": "Machine learning / data science intern",
+      "note": "ChVzhx5307o (AI engineer intern) and JTwMpiqa8Oo (machine learning engineer). Write \"machine learning\", not \"ML\". Certifications do not move the needle here.",
+      "source": "https://www.youtube.com/watch?v=ChVzhx5307o",
+      "title": "machine learning|\\bml\\b|\\bai\\b|artificial intelligence|deep learning|computer vision|\\bnlp\\b|\\bllms?\\b|gen ?ai",
+      "core": [
+        "Degree",
+        "Programming language",
+        "SQL",
+        "APIs",
+        "Cloud",
+        "Machine learning",
+        "Data libraries",
+        "Explaining to non-technical people",
+        "Teamwork",
+        "Taking feedback"
+      ],
+      "bonus": [
+        "GenAI / RAG",
+        "CI/CD",
+        "Git",
+        "Databricks",
+        "MLOps"
+      ]
+    },
+    {
+      "name": "Software engineer intern",
+      "group": "Software engineer intern",
+      "note": "hy1zVyZSPcI, AhPRLVwOxyM, iJVDhgL_q2k, kW_VpDdDXDo. Stack in the first half of the first bullet; AI in the first three bullets.",
+      "source": "https://www.youtube.com/watch?v=hy1zVyZSPcI",
+      "title": "\\bsoftware\\b|\\bdeveloper\\b|\\bswe\\b|full[- ]?stack|back[- ]?end|front[- ]?end|programm(?:er|ing)",
+      "stackFirst": true,
+      "core": [
+        "Degree",
+        "Programming language",
+        "SQL",
+        "APIs",
+        "Cloud",
+        "AI",
+        "Teamwork",
+        "Taking feedback"
+      ],
+      "bonus": [
+        "OOP",
+        "Git",
+        "HTML",
+        "CSS"
+      ],
+      "hotDogs": [
+        {
+          "name": "Go",
+          "pattern": "\\bGo\\b(?=[\\s,.;)]|$)|\\b[Gg]olang\\b",
+          "flags": ""
+        },
+        {
+          "name": "MongoDB / NoSQL",
+          "pattern": "mongo ?db|nosql",
+          "flags": "i"
+        },
+        {
+          "name": "Kubernetes",
+          "pattern": "kubernetes|k8s",
+          "flags": "i"
+        },
+        {
+          "name": "Jira",
+          "pattern": "\\bjira\\b",
+          "flags": "i"
+        },
+        {
+          "name": "GitLab",
+          "pattern": "gitlab",
+          "flags": "i"
+        },
+        {
+          "name": "Flask",
+          "pattern": "\\bflask\\b",
+          "flags": "i"
+        }
+      ]
+    },
+    {
+      "name": "Help desk",
+      "group": "Cybersecurity / IT",
+      "note": "The default family. 1FF7rIMzAuI, same list in 7C6u_OM8pOU. Ticketing (Jira), PowerShell and the Microsoft desktop certificate come from the list shown on screen.",
+      "source": "https://www.youtube.com/watch?v=1FF7rIMzAuI",
+      "title": ".*",
+      "core": [
+        "Operating systems",
+        "Degree",
+        "Customer service",
+        "Troubleshooting",
+        "Problem solving",
+        "Networking",
+        "DNS",
+        "DHCP",
+        "TCP/IP",
+        "VPN",
+        "Multitasking",
+        "Deadlines",
+        "Microsoft 365",
+        "Active Directory",
+        "Ticketing system"
+      ],
+      "bonus": [
+        "Azure",
+        "LAN/WAN",
+        "CRM",
+        "Certifications",
+        "PowerShell",
+        "Microsoft certification"
+      ]
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 // Builds a resume for one job from my own bullet points, following a recruiter's rules
 // (Headless Headhunter, see docs/resume-advice.md):
 // - Recruiters look for qualifications: a keyword plus how, where and why I used it, in a bullet point.
@@ -66,82 +68,23 @@ export const TERMS = [
   term('Security clearance', '(?:security|secret) clearance', 'ts/sci', 'dod', 'military'),
 ];
 
-// Words he calls "hot dogs" for a job family: real tech, but not what that job asks for.
-const HOT_DOGS = {
-  'Software engineer intern': [['Go', /\bGo\b(?=[\s,.;)]|$)|\b[Gg]olang\b/], ['MongoDB / NoSQL', /mongo ?db|nosql/i], ['Kubernetes', /kubernetes|k8s/i],
-    ['Jira', /\bjira\b/i], ['GitLab', /gitlab/i], ['Flask', /\bflask\b/i]],
-};
 
 // "Operating systems" counts any one of them, the way the recruiter does.
 const ANY_OS = ['Windows', 'macOS', 'Linux', 'Android', 'iOS'];
 // "A programming language" counts any one from the internship list, as he shows it.
 const ANY_LANGUAGE = ['Java', 'C++', 'Go', 'TypeScript', 'JavaScript', 'Python', 'C#'];
 
-// The three resume groups. Every job goes into one. A group has one or more keyword families.
-export const GROUPS = ['Cybersecurity / IT', 'Software engineer intern', 'Machine learning / data science intern'];
-
-// Keyword lists for each job family, from the recruiter's own lists in the videos.
-export const FAMILIES = [
-  {
-    name: 'SOC analyst', group: GROUPS[0],
-    title: /\bsoc\b|security|cyber|threat/i, // any security title
-    source: 'https://www.youtube.com/watch?v=CCkrnY04XfM',
-    // Lists from CCkrnY04XfM, QX1YxIj-MZM (Python, incident response) and 1QlA-yyF7GY (firewalls, IDS/IPS, TCP/IP).
-    // He says cyber analyst roles pass at about 50%, not 75%.
-    passAt: 50,
-    core: ['Degree', 'Certifications', 'SIEM', 'Networking', 'Compliance', 'Security', 'Firewalls', 'Troubleshooting', 'DNS',
-      'MITRE ATT&CK', 'Explaining to non-technical people', 'Threat hunting', 'Threat detection', 'Python', 'Incident response'],
-    bonus: ['Bash', 'PowerShell', 'CI/CD', 'Cloud', 'TCP/IP', 'IDS/IPS', 'Vulnerability management', 'Antivirus', 'Security clearance'],
-  },
-  {
-    // His "Analytics Engineer / Data Analyst" list. "Nice to have: Cloud, AI."
-    name: 'Data analyst', group: GROUPS[2],
-    title: /data analy|business (?:intelligence|analy)|\bbi\b|analytics (?:engineer|intern|analyst)/i,
-    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI&t=1045',
-    core: ['Degree', 'SQL', 'Data visualization', 'Stakeholders', 'Explaining to non-technical people', 'Problem solving',
-      'Excel', 'ETL', 'Python', 'Deadlines'],
-    bonus: ['R', 'Cloud', 'AI'],
-  },
-  {
-    // His "Data Science" list (1FF7rIMzAuI 12:15). He says data science and gen AI are different job families.
-    // _GvtYvs7Rq0: a data science intern needs the data scientist list plus teamwork and taking direction.
-    name: 'Machine learning / data science intern', group: GROUPS[2],
-    title: /data scien|data engineer|statistic|quantitative/i,
-    source: 'https://www.youtube.com/watch?v=_GvtYvs7Rq0',
-    core: ['Degree', 'Python', 'SQL', 'Data analysis', 'Explaining to non-technical people', 'Stakeholders', 'MLOps',
-      'Office apps', 'AI', 'Data libraries', 'Data visualization', 'Teamwork', 'Taking feedback'],
-    bonus: ['R', 'Cloud'],
-  },
-  {
-    // ChVzhx5307o (AI engineer intern) and JTwMpiqa8Oo (machine learning engineer). Write "machine learning", not "ML".
-    // Certifications don't move the needle for these roles, he says.
-    name: 'AI / ML engineer intern', group: GROUPS[2],
-    title: /machine learning|\bml\b|\bai\b|artificial intelligence|deep learning|computer vision|\bnlp\b|\bllms?\b|gen ?ai/i,
-    source: 'https://www.youtube.com/watch?v=ChVzhx5307o',
-    core: ['Degree', 'Programming language', 'SQL', 'APIs', 'Cloud', 'Machine learning', 'Data libraries',
-      'Explaining to non-technical people', 'Teamwork', 'Taking feedback'],
-    bonus: ['GenAI / RAG', 'CI/CD', 'Git', 'Databricks', 'MLOps'],
-  },
-  {
-    name: 'Software engineer intern', group: GROUPS[1],
-    title: /\bsoftware\b|\bdeveloper\b|\bswe\b|full[- ]?stack|back[- ]?end|front[- ]?end|programm(?:er|ing)/i,
-    source: 'https://www.youtube.com/watch?v=hy1zVyZSPcI',
-    // Same list in AhPRLVwOxyM, iJVDhgL_q2k and kW_VpDdDXDo, with "maybe OOP". Put the stack in the first half of
-    // the first bullet, and AI in the first three bullets.
-    stackFirst: true,
-    core: ['Degree', 'Programming language', 'SQL', 'APIs', 'Cloud', 'AI', 'Teamwork', 'Taking feedback'],
-    bonus: ['OOP', 'Git', 'HTML', 'CSS'],
-  },
-  {
-    name: 'Help desk', group: GROUPS[0],
-    title: /.*/, // The default: IT support, service desk, technician and the like.
-    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI', // same list again in 7C6u_OM8pOU
-    core: ['Operating systems', 'Degree', 'Customer service', 'Troubleshooting', 'Problem solving', 'Networking', 'DNS', 'DHCP',
-      'TCP/IP', 'VPN', 'Multitasking', 'Deadlines', 'Microsoft 365', 'Active Directory', 'Ticketing system'],
-    // Ticketing (he names Jira), PowerShell and the Microsoft desktop certificate come from the list shown on screen.
-    bonus: ['Azure', 'LAN/WAN', 'CRM', 'Certifications', 'PowerShell', 'Microsoft certification'],
-  },
-];
+// The three resume groups and the keyword lists for each job family live in src/families.json,
+// so a new recruiter video adds a family without code changes.
+const DATA = JSON.parse(readFileSync(new URL('./families.json', import.meta.url), 'utf8'));
+export const GROUPS = DATA.groups;
+const KNOWN = new Set([...TERMS.map(t => t.name), 'Operating systems', 'Programming language', 'Degree', 'Certifications']);
+export const FAMILIES = DATA.families.map(f => {
+  for (const k of [...f.core, ...f.bonus]) if (!KNOWN.has(k)) throw new Error(`families.json: "${k}" in ${f.name} is not a keyword in TERMS`);
+  if (!GROUPS.includes(f.group)) throw new Error(`families.json: ${f.name} has an unknown group "${f.group}"`);
+  return { ...f, title: new RegExp(f.title, 'i'), hotDogs: (f.hotDogs ?? []).map(h => [h.name, new RegExp(h.pattern, h.flags)]) };
+});
+if (FAMILIES.at(-1)?.name !== 'Help desk') throw new Error('families.json: Help desk must be the last family (it is the default)');
 
 export const familyOf = title => FAMILIES.find(f => f.title.test(title ?? ''));
 const named = name => FAMILIES.find(f => f.name === name);
@@ -264,7 +207,7 @@ export function planResume(profile, lead, { project = '' } = {}) {
       if (!(at <= text.length / 2)) checks.push(`${entry.title}: put the tech stack in the first half of the first bullet. Readers skip a stack buried at the end.`);
     }
     for (const bullet of bullets) {
-      for (const [name, re] of HOT_DOGS[family.name] ?? []) {
+      for (const [name, re] of family.hotDogs) {
         if (re.test(bullet.text)) checks.push(`${entry.title}: ${name} is a "hot dog" for ${family.name.toLowerCase()} jobs (real tech, but not what they ask for). Swap it for a keyword on the list if you can.`);
       }
       for (const note of checkBullet(bullet.text)) checks.push(`${entry.title}: "${bullet.text.slice(0, 60)}..." ${note}.`);

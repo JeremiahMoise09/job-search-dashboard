@@ -60,14 +60,24 @@ const closeEdge = async () => {
   try { rmSync(profile, { recursive: true, force: true, maxRetries: 10 }); } catch {}
 };
 
+// A real mouse click on YouTube's Skip button, sent through the debugging port. It reaches the page even when
+// other windows cover Edge, so nothing on the screen has to move. A script click alone is sometimes ignored.
+const clickSkip = async at => {
+  if (!at) return;
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+  log('clicked Skip on an ad');
+};
+
 // Inside the page: state of the player, skipping ads, asking for the sharpest quality.
 const STATE = `(() => {
   const v = document.querySelector('video.html5-main-video') || document.querySelector('video');
   const p = document.getElementById('movie_player');
   const ad = !!(p && p.classList.contains('ad-showing'));
-  if (ad) { const s = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern'); if (s) s.click(); if (v && v.paused) v.play().catch(() => {}); }
+  const sb = ad && [...document.querySelectorAll('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern')].find(b => b.offsetParent); const sr = sb && sb.getBoundingClientRect(); const skipAt = sr && sr.width ? { x: sr.x + sr.width / 2, y: sr.y + sr.height / 2 } : null;
+  if (ad) { if (sb) sb.click(); if (v && v.paused) v.play().catch(() => {}); }
   if (p && p.setPlaybackQualityRange && !ad) { try { p.setPlaybackQualityRange('hd1080', 'hd1080'); } catch {} }
-  return { ready: !!v && v.readyState >= 2, ad, time: v ? v.currentTime : 0, duration: v ? v.duration : 0,
+  return { ready: !!v && v.readyState >= 2, ad, skipAt, time: v ? v.currentTime : 0, duration: v ? v.duration : 0,
     width: v ? v.videoWidth : 0, height: v ? v.videoHeight : 0, title: document.title };
 })()`;
 
@@ -101,6 +111,7 @@ let state = {}, calm = 0;
 for (let i = 0; i < 240 && calm < 3; i++) {
   await sleep(1000);
   state = await run(STATE).catch(() => ({}));
+  await clickSkip(state.skipAt);
   calm = state.ready && !state.ad && state.duration > 0 ? calm + 1 : 0;
   if (i % 15 === 0 && !calm) log(state.ad ? 'ad playing, waiting' : 'waiting for the video');
 }
@@ -117,6 +128,7 @@ for (let t = FROM; t <= end; t += EVERY) {
   let shot;
   for (let attempt = 1; attempt <= 3; attempt++) {
     const s = await run(STATE).catch(() => ({}));
+    await clickSkip(s.skipAt);
     if (s.ad) { log('ad in the way, waiting'); await sleep(3000); attempt--; continue; }
     if (s.duration > 0) end = Math.min(TO, s.duration - 0.5); // the real length, in case an ad was read first
     if (s.title && s.title !== title) { log('the page moved to another video, stopping'); t = Infinity; break; }
