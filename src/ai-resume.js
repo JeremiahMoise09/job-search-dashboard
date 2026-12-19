@@ -24,7 +24,27 @@ export function mergeFacts(profile, base) {
   return { ...profile, certifications, coursework: base?.coursework ?? '', entries: [...(profile.entries ?? []), ...fromBase] };
 }
 
-// Everything said and every list shown, from every video, in a fixed order so the prompt cache can reuse it.
+// The notes picked for one job. Every piece of every video is scored on your PC first (free); then only
+// the best-fitting videos' on-screen lists and the best-scoring spoken pieces are sent to Claude.
+//   ranked: from matchTips, best first
+export function focusedLibrary(videos, ranked, { maxVideos = 3, listsPerVideo = 2, maxPieces = 80 } = {}) {
+  const byVideo = new Map();
+  for (const t of ranked) byVideo.set(t.id, (byVideo.get(t.id) ?? 0) + t.score);
+  const best = [...byVideo].sort((a, b) => b[1] - a[1]).slice(0, maxVideos).map(([id]) => id);
+  const pick = new Set();
+  for (const id of best) ranked.filter(t => t.id === id && t.kind === 'list').slice(0, listsPerVideo).forEach(t => pick.add(t));
+  ranked.filter(t => t.kind === 'said').slice(0, maxPieces).forEach(t => pick.add(t));
+  const toSeconds = time => time.split(':').reduce((a, b) => a * 60 + Number(b), 0);
+  const text = videos.filter(v => [...pick].some(t => t.id === v.id)).map(v => [
+    `<video id="${v.id}" title="${v.title.replace(/"/g, "'")}">`,
+    ...[...pick].filter(t => t.id === v.id).sort((a, b) => toSeconds(a.time) - toSeconds(b.time))
+      .map(t => t.kind === 'list' ? `[list on screen ${t.time}]\n${t.text}` : `[${t.time}] ${t.text}`),
+    '</video>',
+  ].join('\n')).join('\n\n');
+  return { text, bestVideos: best, sent: pick.size };
+}
+
+// Everything said and every list shown, from every video (kept for reference; resumes use focusedLibrary).
 export function videoLibrary(videos = loadVideos()) {
   return [...videos].sort((a, b) => a.id.localeCompare(b.id)).map(v => [
     `<video id="${v.id}" title="${v.title.replace(/"/g, "'")}">`,
@@ -37,7 +57,7 @@ export function videoLibrary(videos = loadVideos()) {
 const RULES = `You rewrite a job seeker's resume bullets for one job posting. You work from:
 1. FACTS: the person's real jobs, projects, schools, dates and certifications.
 2. FAMILY RULES: the keyword list a recruiter (the Headless Headhunter) looks for in this kind of job, and his rules.
-3. VIDEO NOTES: everything this recruiter said and every qualification list he showed in his videos.
+3. VIDEO NOTES: the qualification lists this recruiter showed and the things he said that fit this job best, picked from all his videos.
 4. PLANNED SKILLS: skills the person does not have yet but says they will learn within weeks.
 
 Rules:
@@ -48,10 +68,12 @@ Rules:
 - Follow the recruiter's rules from the video notes, such as: no skills or summary section; the tech stack in the first half of the first bullet for software jobs; at most 3 bullets for an internship entry; avoid "hot dogs" (real tech the job does not ask for); write "machine learning", not "ML".
 - Return every entry from FACTS that helps this job, most relevant first, with 2 to 4 bullets each. Leave out entries that do not help.
 - For each entry you return, copy its id and its title from FACTS exactly. Do not add the org or dates to the title.
+- Every bullet must describe the real work of that entry. Never give an entry work it did not have (for example, tutoring math is not fixing software).
+- Never write a keyword as a label ("Used Multitasking", "Provided Customer service"). Show it in the work: "handled several tickets at once", "explained the fix to a non-technical user".
 - In tips_used, name the video id and time of each recruiter tip you followed.`;
 
 // Builds the request. The rules and video notes come first and are cached; the job and facts change per click.
-export function buildRequest({ facts, lead, family, library, ranked = [] }) {
+export function buildRequest({ facts, lead, family, library, needed = [] }) {
   const job = [
     `JOB: ${lead.title} at ${lead.company}`,
     `RESUME GROUP: ${family.group}. FAMILY: ${family.name}.`,
@@ -59,8 +81,8 @@ export function buildRequest({ facts, lead, family, library, ranked = [] }) {
     `FAMILY KEYWORDS (bonus): ${family.bonus.join(', ')}`,
     family.hotDogs?.length ? `HOT DOGS for this family: ${family.hotDogs.map(([n]) => n).join(', ')}` : '',
     family.note ? `FAMILY NOTE: ${family.note}` : '',
+    needed.length ? `TRY TO COVER (each idea once somewhere, worked into a real sentence in normal lowercase unless it is a product name; skip one rather than force it): ${needed.join(', ')}` : '',
     `POSTING:\n${[lead.requirements, lead.posting].filter(Boolean).join('\n\n') || '(only the title is saved)'}`,
-    ranked.length ? `VIDEO PIECES THAT MATCH THIS POSTING BEST (id time):\n${ranked.slice(0, 40).map(t => `${t.id} ${t.time}`).join(', ')}` : '',
   ].filter(Boolean).join('\n\n');
   const factsText = JSON.stringify({
     education: facts.education, certifications: facts.certifications, coursework: facts.coursework,
@@ -72,9 +94,8 @@ export function buildRequest({ facts, lead, family, library, ranked = [] }) {
     output_config: { effort: 'medium' },
     system: [
       { type: 'text', text: RULES },
-      { type: 'text', text: `VIDEO NOTES (all videos):\n\n${library}`, cache_control: { type: 'ephemeral' } }, // 5 minutes: cheaper to write than 1 hour
     ],
-    messages: [{ role: 'user', content: `${job}\n\nFACTS:\n${factsText}\n\nPLANNED SKILLS: ${(facts.planned ?? []).join(', ') || 'none'}` }],
+    messages: [{ role: 'user', content: `${job}\n\nVIDEO NOTES (the recruiter's lists and words that fit this job best, picked from every video):\n\n${library}\n\nFACTS:\n${factsText}\n\nPLANNED SKILLS: ${(facts.planned ?? []).join(', ') || 'none'}` }],
   };
 }
 
@@ -117,8 +138,9 @@ export async function aiPlan({ profile, base, lead, project, client, videos = lo
   const family = familyFor(lead);
   const before = planResume(facts, lead, { project });
   facts.planned = before.added;
-  const ranked = matchTips({ wanted: before.needed.concat(family.bonus), words: [...family.name.split(/\W+/), ...lead.title.split(/\W+/)], videos }).ranked;
-  const request = buildRequest({ facts, lead, family, library: videoLibrary(videos), ranked });
+  const matched = matchTips({ wanted: before.needed.concat(family.bonus), words: [...family.name.split(/\W+/), ...lead.title.split(/\W+/)], videos });
+  const focus = focusedLibrary(videos, matched.ranked);
+  const request = buildRequest({ facts, lead, family, library: focus.text, needed: before.needed.filter(k => !['Degree', 'Certifications', 'Security clearance'].includes(k)) });
   const saved = cacheDir && join(cacheDir, createHash('sha256').update(JSON.stringify(request)).digest('hex').slice(0, 24) + '.json');
   let response = saved && existsSync(saved) ? { ...JSON.parse(readFileSync(saved, 'utf8')), reused: true } : null;
   if (!response) {
@@ -140,7 +162,7 @@ export async function aiPlan({ profile, base, lead, project, client, videos = lo
   const plan = planResume(rewritten, lead, { project });
   plan.ai = {
     model: MODEL, before: before.coverage, plannedUsed: answer.planned_skills_used, tipsUsed: answer.tips_used, dropped,
-    videos: videos.length, usage: response.usage, reused: Boolean(response.reused),
+    videos: videos.length, compared: matched.pieces, sent: focus.sent, bestVideos: focus.bestVideos, usage: response.usage, reused: Boolean(response.reused),
   };
   if (dropped.length) plan.warnings.push(`Claude returned entries that are not in your facts, so they were left out: ${dropped.join(', ')}.`);
   return { plan, profile: rewritten };

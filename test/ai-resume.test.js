@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiPlan, buildRequest, mergeFacts, videoLibrary, MODEL } from '../src/ai-resume.js';
+import { aiPlan, buildRequest, focusedLibrary, mergeFacts, MODEL } from '../src/ai-resume.js';
 import { familyFor } from '../src/resume.js';
 
 const profile = {
@@ -18,13 +18,17 @@ test('merges both resumes without duplicate certifications', () => {
   assert.deepEqual(f.entries.map(e => [e.kind, e.title, e.org]), [['project', 'Service Desk Lab', 'Home lab'], ['job', 'Clerk', 'Shop']]);
 });
 
-test('the request caches the rules and every video, and puts the job after them', () => {
-  const req = buildRequest({ facts: mergeFacts(profile, base), lead, family: familyFor(lead), library: videoLibrary(videos) });
+test('sends only the notes that fit the job, after scoring every video', () => {
+  const many = [...videos, { id: 'v2', title: 'Data science video', lists: [{ time: '0:00', text: 'Pandas\nSQL' }], pieces: [{ time: '0:09', text: 'Learn pandas.' }] }];
+  const ranked = [{ id: 'v1', kind: 'list', time: '0:00', text: 'IT Support\nTroubleshooting', score: 9 }, { id: 'v1', kind: 'said', time: '0:05', text: 'You need troubleshooting.', score: 5 }];
+  const focus = focusedLibrary(many, ranked);
+  assert.deepEqual(focus.bestVideos, ['v1']);
+  assert.match(focus.text, /You need troubleshooting/);
+  assert.doesNotMatch(focus.text, /pandas/, 'a video that does not fit is not sent');
+  const req = buildRequest({ facts: mergeFacts(profile, base), lead, family: familyFor(lead), library: focus.text });
   assert.equal(req.model, MODEL);
-  assert.equal(req.system.at(-1).cache_control.type, 'ephemeral');
-  assert.match(req.system.at(-1).text, /You need troubleshooting/);
   assert.match(req.messages[0].content, /IT Help Desk Technician at Acme/);
-  assert.doesNotMatch(req.system.map(s => s.text).join(''), /Acme/, 'nothing per-job in the cached part');
+  assert.match(req.messages[0].content, /You need troubleshooting/);
 });
 
 test('keeps real entries with their real dates and drops invented ones', async () => {
