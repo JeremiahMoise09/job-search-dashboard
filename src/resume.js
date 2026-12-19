@@ -19,7 +19,7 @@ export const TERMS = [
   term('VPN', 'vpns?'), term('LAN/WAN', 'lan/wan', 'lan', 'wan'),
   term('Multitasking', 'multi-?task(?:ing|ed)?'), term('Deadlines', 'deadlines?', 'on time'),
   term('Microsoft 365', 'microsoft 365', 'office 365', 'm365', 'microsoft office', 'ms office'),
-  term('Outlook', 'outlook'), term('Excel', 'excel'),
+  term('Outlook', 'outlook'), term('Excel', 'excel', 'pivot tables?', 'vlookups?', 'xlookups?'),
   term('Active Directory', 'active directory', 'entra id', 'azure ad'), term('Azure', 'azure'), term('CRM', 'crm'),
   term('Ticketing system', 'tickets?', 'ticketing', 'servicenow', 'glpi', 'jira', 'zendesk'),
   term('SLA', 'slas?', 'service level'), term('Knowledge base', 'knowledge base', 'kb articles?', 'knowledge articles?'),
@@ -44,9 +44,18 @@ export const TERMS = [
   // Software engineer intern list (on screen in the internship video).
   term('Java', 'java'), term('C++', 'c\\+\\+'), term('Go', 'golang', 'go(?= (?:code|service|backend|api))'),
   term('TypeScript', 'typescript'), term('JavaScript', 'javascript', 'js'), term('HTML', 'html'), term('CSS', 'css'),
-  term('APIs', 'apis?', 'rest(?:ful)?', 'endpoints?'), term('AI', 'ai', 'llms?', 'machine learning', 'artificial intelligence'),
+  term('APIs', 'apis?', 'rest(?:ful)?', 'endpoints?'), term('AI', 'ai', 'llms?', 'ml', 'nlp', 'machine learning', 'artificial intelligence'),
   term('Teamwork', 'team(?:s|work|mates?)?', 'collaborat(?:e|ed|ing|ion)', 'worked with others', 'pair(?:ed)? programming'),
   term('Taking feedback', 'feedback', 'code reviews?', 'criticism', 'review(?:ed)? comments'),
+  // Data science and data analyst lists (on screen in the IT support video, 12:15 and 17:25).
+  term('R', 'r(?!&)'),
+  term('Data analysis', 'data (?:analy(?:sis|tics|zed|zing)|model(?:s|ing|ed)?|pipelines?|lakes?|sets?|cleaning)', 'datasets?', 'analytics', 'statistic(?:s|al)?'),
+  term('Stakeholders', 'stakeholders?', 'cross[- ]functional', 'influenc(?:e|ed|ing)'),
+  term('MLOps', 'ml ?ops', 'deployed (?:a |the |my )?models?', 'model deployment'),
+  term('Office apps', 'microsoft office', 'ms office', 'microsoft word', 'ms word', 'powerpoint', 'google sheets', 'excel'),
+  term('Data libraries', 'pandas', 'numpy', 'scikit-learn', 'sklearn', 'spark', 'pyspark'),
+  term('Data visualization', 'dashboards?', 'data visuali[sz]ation', 'visuali[sz](?:ed|ing|ations?)', 'tableau', 'power ?bi', 'looker', 'charts?'),
+  term('ETL', 'etl'),
 ];
 
 // "Operating systems" counts any one of them, the way the recruiter does.
@@ -54,10 +63,13 @@ const ANY_OS = ['Windows', 'macOS', 'Linux', 'Android', 'iOS'];
 // "A programming language" counts any one from the internship list, as he shows it.
 const ANY_LANGUAGE = ['Java', 'C++', 'Go', 'TypeScript', 'JavaScript', 'Python', 'C#'];
 
+// The three resume groups. Every job goes into one. A group has one or more keyword families.
+export const GROUPS = ['Cybersecurity / IT', 'Software engineer intern', 'Machine learning / data science intern'];
+
 // Keyword lists for each job family, from the recruiter's own lists in the videos.
 export const FAMILIES = [
   {
-    name: 'SOC analyst',
+    name: 'SOC analyst', group: GROUPS[0],
     title: /\bsoc\b|security|cyber|threat/i, // any security title
     source: 'https://www.youtube.com/watch?v=CCkrnY04XfM',
     core: ['Degree', 'Certifications', 'SIEM', 'Networking', 'Compliance', 'Security', 'Firewalls', 'Troubleshooting', 'DNS',
@@ -65,14 +77,33 @@ export const FAMILIES = [
     bonus: ['Python', 'Bash', 'CI/CD', 'Cloud'],
   },
   {
-    name: 'Software engineer intern',
+    // His "Data Science" list. He says data science and gen AI are different job families.
+    // Teamwork and taking feedback come from the internship video, where he says interns need them most.
+    name: 'Machine learning / data science intern', group: GROUPS[2],
+    title: /machine learning|\bml\b|\bai\b|artificial intelligence|data scien|data engineer|deep learning|computer vision|\bnlp\b|\bllms?\b/i,
+    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI&t=735',
+    core: ['Degree', 'Python', 'SQL', 'Data analysis', 'Explaining to non-technical people', 'Stakeholders', 'MLOps',
+      'Office apps', 'AI', 'Data libraries', 'Data visualization'],
+    bonus: ['R', 'Cloud', 'Teamwork', 'Taking feedback', 'Certifications'],
+  },
+  {
+    // His "Analytics Engineer / Data Analyst" list. "Nice to have: Cloud, AI."
+    name: 'Data analyst', group: GROUPS[2],
+    title: /data analy|business (?:intelligence|analy)|\bbi\b|analytics (?:engineer|intern|analyst)/i,
+    source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI&t=1045',
+    core: ['Degree', 'SQL', 'Data visualization', 'Stakeholders', 'Explaining to non-technical people', 'Problem solving',
+      'Excel', 'ETL', 'Python', 'Deadlines'],
+    bonus: ['R', 'Cloud', 'AI'],
+  },
+  {
+    name: 'Software engineer intern', group: GROUPS[1],
     title: /\bsoftware\b|\bdeveloper\b|\bswe\b|full[- ]?stack|back[- ]?end|front[- ]?end|programm(?:er|ing)/i,
     source: 'https://www.youtube.com/watch?v=hy1zVyZSPcI',
     core: ['Degree', 'Programming language', 'SQL', 'APIs', 'Cloud', 'AI', 'Teamwork', 'Taking feedback'],
     bonus: ['HTML', 'CSS', 'Certifications'],
   },
   {
-    name: 'Help desk',
+    name: 'Help desk', group: GROUPS[0],
     title: /.*/, // The default: IT support, service desk, technician and the like.
     source: 'https://www.youtube.com/watch?v=1FF7rIMzAuI',
     core: ['Operating systems', 'Degree', 'Customer service', 'Troubleshooting', 'Problem solving', 'Networking', 'DNS', 'DHCP',
@@ -83,6 +114,26 @@ export const FAMILIES = [
 ];
 
 export const familyOf = title => FAMILIES.find(f => f.title.test(title ?? ''));
+const named = name => FAMILIES.find(f => f.name === name);
+
+// A plain support title stays help desk even when it mentions AI, like "IT Help Desk Specialist (Automation & AI)".
+const SUPPORT_TITLE = /help ?desk|service desk|desktop support|\bit support\b|technician/i;
+
+// The job's title decides first. If the title doesn't say, the Field the job scouts gave it decides.
+// Help desk is the default, so a plain IT title or field lands there.
+export function familyFor(lead) {
+  const title = lead.title ?? '';
+  if (named('SOC analyst').title.test(title)) return named('SOC analyst');
+  if (SUPPORT_TITLE.test(title)) return named('Help desk');
+  const byTitle = FAMILIES.find(f => f.name !== 'Help desk' && f.title.test(title));
+  if (byTitle) return byTitle;
+  const field = lead.field ?? '';
+  if (/\bai\b|data|machine/i.test(field)) return named('Machine learning / data science intern');
+  if (/software|embedded|hardware/i.test(field)) return named('Software engineer intern');
+  if (/cyber|security|\bsoc\b/i.test(field)) return named('SOC analyst');
+  return named('Help desk');
+}
+export const groupOf = lead => familyFor(lead).group;
 
 export function keywordsIn(text) {
   const found = new Set(TERMS.filter(t => t.re.test(text ?? '')).map(t => t.name));
@@ -110,7 +161,7 @@ const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;',
 
 // Picks bullets for one job. "project" is the folder of the project this job was planned from, if any.
 export function planResume(profile, lead, { project = '' } = {}) {
-  const family = familyOf(lead.title);
+  const family = familyFor(lead);
   const postingText = [lead.title, lead.requirements, lead.posting].join('\n');
   const fromPosting = [...keywordsIn(postingText)].filter(k => !family.core.includes(k) && !family.bonus.includes(k) && !ANY_OS.includes(k));
   const needed = [...family.core, ...fromPosting];
@@ -188,7 +239,7 @@ export function planResume(profile, lead, { project = '' } = {}) {
   const met = needed.filter(k => have.has(k));
   const missing = needed.filter(k => !have.has(k));
   return {
-    family: family.name, source: family.source, needed, fromPosting, met, missing,
+    family: family.name, group: family.group, source: family.source, needed, fromPosting, met, missing,
     bonus: family.bonus.filter(k => have.has(k)),
     coverage: needed.length ? Math.round((met.length / needed.length) * 100) : 100,
     hasPosting: Boolean(lead.posting?.trim()), sections, checks: [...new Set(checks)], warnings,
@@ -207,7 +258,7 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', repo
   <h3>Missing</h3>${list(plan.missing.map(k => `${k}: add a bullet only if you have really done this`))}
   ${plan.fromPosting.length ? `<h3>Asked for in this posting</h3><p>${esc(plan.fromPosting.join(', '))}</p>` : ''}
   ${plan.checks.length || plan.warnings.length ? `<h3>Fix before sending</h3>${list([...plan.warnings, ...plan.checks])}` : ''}
-  <p class="hint">Rules from <a href="${esc(plan.source)}">Headless Headhunter</a>. Save as PDF with Ctrl+P. This box is not printed.</p>
+  <p class="hint">${plan.source ? `Rules from <a href="${esc(plan.source)}">Headless Headhunter</a>.` : 'General Headless Headhunter rules; no video for this group yet.'} Save as PDF with Ctrl+P. This box is not printed.</p>
 </aside>`;
   const education = (profile.education ?? []).map(e =>
     `<li><span><strong>${esc(e.degree)}</strong>, ${esc(e.school)}</span><span>${esc(e.status)}</span></li>`).join('');

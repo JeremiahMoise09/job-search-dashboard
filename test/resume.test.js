@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkBullet, familyOf, keywordsIn, planResume, renderResume } from '../src/resume.js';
+import { checkBullet, familyOf, groupOf, keywordsIn, planResume, renderResume } from '../src/resume.js';
 import { openStore } from '../src/store.js';
 
 const profile = JSON.parse(readFileSync(new URL('../sample/resume-profile.json', import.meta.url), 'utf8'));
@@ -67,4 +67,23 @@ test('software engineer intern family: any one language counts, security titles 
   const found = keywordsIn('Built a REST API in C# with SQL and fixed code review feedback with my team');
   for (const k of ['Programming language', 'APIs', 'SQL', 'Taking feedback', 'Teamwork']) assert.ok(found.has(k), k);
   assert.ok(!keywordsIn('Go to the store').has('Go'));
+});
+
+test('three resume groups: title decides first, then the Field from the job scouts', () => {
+  const g = (title, field = '') => groupOf({ title, field });
+  assert.equal(g('IT Help Desk Technician', 'Help Desk / IT Support'), 'Cybersecurity / IT');
+  assert.equal(g('Cybersecurity Intern', 'Cybersecurity'), 'Cybersecurity / IT');
+  assert.equal(g('IT Intern', 'IT / Cloud'), 'Cybersecurity / IT');
+  assert.equal(g('IT Help Desk Specialist (Automation & AI)', 'Help Desk / IT Support'), 'Cybersecurity / IT');
+  assert.equal(g('Software Engineer Intern', 'Software / Tech'), 'Software engineer intern');
+  assert.equal(g('Firmware Intern', 'Embedded / Hardware'), 'Software engineer intern');
+  assert.equal(g('Cloud Developer Intern', 'Cybersecurity'), 'Software engineer intern');
+  assert.equal(g('Machine Learning Intern', 'Software / Tech'), 'Machine learning / data science intern');
+  assert.equal(g('Research Intern', 'AI / Data'), 'Machine learning / data science intern');
+  const plan = planResume({ name: 'Test', experience: [], projects: [] }, { title: 'Data Science Intern', company: 'X', field: 'AI / Data' });
+  assert.equal(plan.group, 'Machine learning / data science intern');
+  assert.equal(groupOf({ title: 'Data Analyst Intern', field: 'AI / Data' }), 'Machine learning / data science intern');
+  const found = keywordsIn('Built a Tableau dashboard with SQL and pandas so stakeholders could see the data analysis');
+  for (const k of ['Data visualization', 'SQL', 'Data libraries', 'Stakeholders', 'Data analysis']) assert.ok(found.has(k), k);
+  assert.ok(!keywordsIn('Worked in R&D').has('R'));
 });

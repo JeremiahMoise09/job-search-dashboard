@@ -7,7 +7,7 @@ import { NotFound } from './store.js';
 import { importInbox } from './inbox.js';
 import { buildWorkbook } from './xlsx.js';
 import { labelProjects, projectFor } from './projects.js';
-import { planResume, renderResume } from './resume.js';
+import { groupOf, planResume, renderResume } from './resume.js';
 
 const PAGES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -40,7 +40,8 @@ async function readJson(request) {
 
 export function createApp({ store, inbox, demo = false, openWorkbook, projects = () => [], theme, resumeProfile = () => null, makeResume }) {
   const themed = name => (theme && existsSync(join(theme, name)) ? join(theme, name) : null);
-  const withProjects = leads => labelProjects(leads, projects());
+  // Each job also gets its resume group (Cybersecurity / IT, Software engineer intern, or Machine learning / data science intern).
+  const withProjects = leads => labelProjects(leads, projects()).map(l => ({ ...l, resume_group: groupOf(l) }));
   const server = createServer(async (request, response) => {
     const send = (code, data) => {
       response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });

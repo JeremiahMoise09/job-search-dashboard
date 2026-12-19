@@ -24,6 +24,13 @@ The rules come from three resume reviews by Headless Headhunter, a corporate rec
 
 ## Keyword lists
 
+Every job goes into one of three resume groups, shown in the app's **Resume group** column:
+- **Cybersecurity / IT:** help desk and SOC analyst lists.
+- **Software engineer intern:** the software engineer intern list. Embedded and hardware internships go here too.
+- **Machine learning / data science intern:** the data science and data analyst lists.
+
+The job title decides first (a security title goes to SOC, a plain support title stays help desk even if it mentions AI). If the title doesn't say, the Field from the job scouts decides. Anything else is help desk.
+
 **Help desk:** an operating system (Windows, macOS, Linux or Android), degree, customer service, troubleshooting, problem solving, networking, DNS, DHCP, TCP/IP, VPN, multitasking and deadlines, Microsoft 365, Active Directory ("critical"). Bonus: Azure, LAN/WAN, CRM, CompTIA. He also lists the industry, which the builder can't check. The list he shows on screen (read from the video frames) also has Jira on the Microsoft 365 and Active Directory line, and PowerShell and Microsoft Certified Desktop Support as bonuses. The resume he reviews puts the ticketing tools (Jira, ServiceNow) inside a bullet.
 
 **SOC analyst:** degree and certifications, SIEM, network systems, one or two of NIST, ISO, PCI DSS, FERPA, GLBA, GDPR, HIPAA, FTC or privacy laws, security, firewalls, troubleshooting, DNS, MITRE ATT&CK, explaining technical details to non-technical people, threat hunting, threat detection. Bonus: Python, Bash, CI/CD, cloud. The same list is on screen in [the SOC video](https://www.youtube.com/watch?v=CCkrnY04XfM) (read from its frames and a Whisper transcript on 2026-12-18). Its other points:
@@ -37,5 +44,11 @@ The rules come from three resume reviews by Headless Headhunter, a corporate rec
 - His example bullet: met weekly with the hiring manager to go over my code in Python, SQL and an AWS environment, so it was ready before the next weekly meeting.
 - The only numbers a resume needs are dates (sales and leadership roles are the exception). "Numbers do not make impact. Context to Bob makes impact."
 - Use the same plain format; only job hoppers and VP-level managers should use something else.
+
+**Data science** (on screen at 12:15 in [the IT support video](https://www.youtube.com/watch?v=1FF7rIMzAuI&t=735), read from its frames on 2026-12-18): degree; Python, R, SQL; data in all its forms (modeling, analytics); industry, explaining things to non-technical people, influencing stakeholders, cross-functional work; MLOps; Microsoft Office (Word, Excel, PowerPoint) and Google Sheets; AI (LLM, ML, NLP), Spark, scikit-learn, pandas, NumPy; dashboards and data visualization. He says data science and gen AI are different job families, so pick one. "I want a little bit of AI", not a lot. The builder adds teamwork and taking feedback as bonuses, from the internship video.
+
+**Data analyst** (on screen at 17:25 in the same video): degree and industry; SQL and data visualization (Tableau, Power BI, Looker); influencing stakeholders and explaining technical ideas to non-technical people; how you solved a problem with data, not what the data is; Excel (macros, pivot tables, VLOOKUP), Word, ETL; Python, R, multiple projects and deadlines. Nice to have: cloud, AI.
+
+No separate data science video has been read yet. When you add one, its list replaces or adds to these.
 
 These lists are his, from postings he read at the time of each video. He updates them every few months, so they will drift.

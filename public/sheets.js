@@ -26,6 +26,7 @@ export const COLUMNS = {
   deadline: { name: 'Deadline', width: 150, edit: true },
   project: { name: 'My project', width: 210, type: 'choice' },
   field: { name: 'Field', width: 170, type: 'choice' },
+  resume_group: { name: 'Resume group', width: 230, type: 'choice' },
   size: { name: 'Company size', width: 160, type: 'choice', order: SIZES },
   area: { name: 'Area', width: 120, type: 'choice', order: AREAS },
   posted: { name: 'Posted', width: 110, type: 'date' },
@@ -43,11 +44,11 @@ const followUpFirst = (a, b) => (a.follow_up_on || '9999').localeCompare(b.follo
 export const SHEETS = [
   {
     id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: projectFirst,
-    columns: ['status', 'title', 'company', 'location', 'project', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found'],
+    columns: ['status', 'title', 'company', 'location', 'project', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'resume_group', 'field', 'size', 'area', 'found'],
   },
   {
     id: 'internships', name: 'Internships', has: l => l.kind === 'internship', order: bestFirst,
-    columns: ['status', 'title', 'company', 'location', 'fit', 'grad_status', 'deadline', 'field', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'project', 'size', 'area', 'posted', 'found'],
+    columns: ['status', 'title', 'company', 'location', 'fit', 'grad_status', 'deadline', 'resume_group', 'field', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'project', 'size', 'area', 'posted', 'found'],
   },
   {
     id: 'mine', name: 'My applications', has: l => !['new', 'closed'].includes(l.status), order: followUpFirst,
