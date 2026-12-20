@@ -46,7 +46,7 @@ test('a resume has no skills or summary section, and escapes text', () => {
   const html = renderResume(profile, { ...helpDesk, company: '<script>x</script>' }, plan);
   assert.ok(!/<h2>(Skills|Summary)/i.test(html));
   assert.ok(!html.includes('<script>x'));
-  assert.ok(html.includes('Education and Certifications'));
+  assert.ok(html.includes('<h2>Education</h2>'));
   assert.ok(!renderResume(profile, helpDesk, plan, { report: false }).includes('class="report"'));
 });
 
@@ -102,4 +102,27 @@ test('rules from the 9 videos: hot dogs, stack first, numbers, ML spelled out, c
   assert.ok(plan.checks.some(c => c.includes('first half of the first bullet')) || plan.sections[0].items[0].bullets[0].text.startsWith('Built'));
   assert.ok(plan.sections[0].items[0].bullets.length <= 3, 'internships get 3 bullets at most');
   assert.equal(planResume(profile, { title: 'SOC Analyst', company: 'X' }).passAt, 50);
+});
+
+test('entries use the Jake\'s Resume layout and never make up a missing field', async () => {
+  const { entryHead } = await import('../src/resume.js');
+  const job = entryHead({ kind: 'job', title: 'Tutor', org: 'University of Miami', dates: 'Sep 2025 - Present' });
+  assert.deepEqual(job.top, { left: [['Tutor', { b: true }]], right: 'Sep 2025 - Present' });
+  assert.deepEqual(job.bottom.left, [['University of Miami', { i: true }]]);
+  const school = entryHead({ school: 'State U', degree: 'BS Computer Science', status: 'May 2026', location: 'Miami, FL' }, 'education');
+  assert.equal(school.top.right, 'Miami, FL');
+  assert.equal(school.bottom.right, 'May 2026');
+  const project = entryHead({ kind: 'project', title: 'Service Desk Lab', org: 'Home lab', link: 'github.com/x/lab', dates: 'Dec 2026' });
+  assert.deepEqual(project.top.left.map(([t]) => t), ['Service Desk Lab', ' | ', 'github.com/x/lab']);
+  assert.equal(project.bottom, undefined);
+  const noTitle = entryHead({ kind: 'job', title: '', org: 'IT work for offices', dates: '' });
+  assert.deepEqual(noTitle.top.left, [['IT work for offices', { b: true }]]);
+});
+
+test('a skill label is caught even with other words before it', () => {
+  const label = t => checkBullet(t).some(n => /skill label/.test(n));
+  assert.ok(label('Used troubleshooting and problem solving on Windows 11 faults.'));
+  assert.ok(label('Applied problem solving to sign-in faults.'));
+  assert.ok(!label('Used Python to parse logs.'));
+  assert.ok(!label('Used Active Directory to reset accounts.'));
 });

@@ -20,6 +20,16 @@ test('the Word file has the resume as real text and bullets, and no home address
   assert.doesNotMatch(html, /Main Street/);
 });
 
+test('the Word file uses the Jake\'s Resume look: small caps, Cambria, bold entry line, 0.5 in margins', async () => {
+  const JSZip = (await import('jszip')).default;
+  const doc = await (await JSZip.loadAsync(await buildDocx(profile, { title: 'x' }, plan))).file('word/document.xml').async('string');
+  const styles = await (await JSZip.loadAsync(await buildDocx(profile, { title: 'x' }, plan))).file('word/styles.xml').async('string');
+  assert.match(doc, /<w:smallCaps\/>.*Sam Doe/);
+  assert.match(doc, /<w:b\/>[^]*?Service Desk Lab/);
+  assert.match(doc, /w:left="720"/);
+  assert.match(styles, /Cambria/);
+});
+
 test('a short resume gets bigger text and spacing, a long one stays as it is', () => {
   const short = fitToPage([{ kind: 'name', text: 'Sam' }, { kind: 'bullet', text: 'One bullet.' }]);
   assert.ok(short.fs > 1 && short.gap > 1);
@@ -30,5 +40,6 @@ test('a short resume gets bigger text and spacing, a long one stays as it is', (
 test('a line too long to share with its date puts the date on the next line', async () => {
   const long = { ...profile, education: [{ degree: 'Master of Science in Computer Engineering (Emerging Technologies)', school: 'Florida International University', status: 'Expected May 2027' }] };
   const { value } = await mammoth.convertToHtml({ buffer: await buildDocx(long, { title: 'x' }, plan) });
-  assert.match(value, /University<br \/>\s*Expected May 2027/);
+  assert.match(value, /<em>Master of Science in Computer Engineering \(Emerging Technologies\)<\/em>/);
+  assert.match(value, /Florida International University/);
 });

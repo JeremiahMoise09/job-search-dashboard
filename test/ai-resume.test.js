@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiPlan, buildRequest, focusedLibrary, mergeFacts, MODEL } from '../src/ai-resume.js';
+import { aiPlan, buildRequest, focusedLibrary, mergeFacts, MODEL, REVIEW_MODEL } from '../src/ai-resume.js';
 import { familyFor } from '../src/resume.js';
 
 const profile = {
@@ -52,6 +52,17 @@ test('keeps real entries with their real dates and drops invented ones', async (
 test('a refusal becomes a plain error', async () => {
   const client = { messages: { parse: async () => ({ stop_reason: 'refusal', usage: {} }) } };
   await assert.rejects(aiPlan({ profile, base, lead, client, videos }), /declined/);
+});
+
+test('Sonnet writes the draft, Haiku reviews it, and Haiku writes the draft if Sonnet declines', async () => {
+  assert.equal(MODEL, 'claude-sonnet-5-5');
+  assert.equal(REVIEW_MODEL, 'claude-haiku-5-5');
+  const models = [];
+  const answer = { entries: [{ id: 1, title: 'Clerk', bullets: ['Used problem solving to help customers.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] };
+  const client = { messages: { parse: async req => { models.push(req.model); return models.length === 1 ? { stop_reason: 'refusal', usage: {} } : { stop_reason: 'end_turn', usage: {}, parsed_output: answer }; } } };
+  const { plan } = await aiPlan({ profile, base, lead, client, videos });
+  assert.deepEqual(models, [MODEL, REVIEW_MODEL, REVIEW_MODEL]);
+  assert.match(plan.ai.model, /claude-haiku-5-5 draft/);
 });
 
 test('finds entries by id even when Claude adds org and dates to the title', async () => {
@@ -115,7 +126,23 @@ test('the review pass sends the problems back once and keeps the fixed answer wh
   const client = { messages: { parse: async req => { sent.push(req); return { stop_reason: 'end_turn', usage: {}, parsed_output: answers[sent.length - 1] }; } } };
   const { plan, profile: used } = await aiPlan({ profile, base, lead, client, videos });
   assert.equal(sent.length, 2);
+  assert.equal(sent[0].model, MODEL);
+  assert.equal(sent[1].model, REVIEW_MODEL);
   assert.match(sent[1].messages.at(-1).content, /skill label/);
   assert.equal(plan.ai.refined.kept, true);
   assert.match(used.entries.find(e => e.title === 'Clerk').bullets[0], /^Resolved/);
+});
+
+test('a review that adds a skill-label opener is not kept, and the draft is saved for comparing', async () => {
+  const answers = [
+    { entries: [{ id: 1, title: 'Clerk', bullets: ['Helped customers.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] },
+    { entries: [{ id: 1, title: 'Clerk', bullets: ['Used problem solving to help customers with troubleshooting and Active Directory.', 'Logged requests in a ticketing system.'] }], planned_skills_used: [], certifications_in_progress: [], tips_used: [] },
+  ];
+  let n = 0;
+  const client = { messages: { parse: async () => ({ stop_reason: 'end_turn', usage: {}, parsed_output: answers[n++] }) } };
+  const { plan, profile: used } = await aiPlan({ profile, base, lead, client, videos });
+  assert.equal(n, 2);
+  assert.equal(plan.ai.refined.kept, false);
+  assert.deepEqual(plan.ai.refined.draft, answers[0].entries);
+  assert.doesNotMatch(used.entries.find(e => e.title === 'Clerk').bullets[0], /^Used problem solving/);
 });

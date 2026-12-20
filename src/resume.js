@@ -128,7 +128,7 @@ export function checkBullet(text) {
   if (/\d\s*%|percent/i.test(text)) notes.push('uses a percentage; say the reason instead');
   if (!PAST.test(text.trim().split(/\s+/)[0] ?? '')) notes.push('should start with a past-tense verb');
   if (PLACEHOLDER.test(text)) notes.push('still has a [placeholder]');
-  if (/^(?:used|applied|leveraged|utilized|demonstrated|showed|employed)\s+(?:strong\s+|my\s+)?(?:problem[- ]solving|analytical|multitask|customer[- ]service|communication|teamwork|time[- ]management|attention to detail|critical thinking)/i.test(text.trim()))
+  if (/^(?:used|applied|leveraged|utilized|demonstrated|showed|employed)\s+(?:strong\s+|my\s+)?(?:[\w-]+,?\s+(?:and\s+)?){0,3}?(?:problem[- ]solving|analytical|multitask|customer[- ]service|communication|teamwork|time[- ]management|attention to detail|critical thinking|troubleshooting)/i.test(text.trim()))
     notes.push('opens with a skill label ("Used problem solving to..."); start with what you did and let the work show the skill');
   if (/\$\s?\d|\b\d[\d,.]*\+?\s*(?:k|m|x|users|hours|tickets|clients|customers|students|devices|computers|machines|endpoints|projects|teams|people|requests)\b/i.test(text))
     notes.push('has a count or money figure; he says the only numbers a resume needs are dates (sales and leadership aside)');
@@ -250,6 +250,26 @@ export function planResume(profile, lead, { project = '', keepAll = false } = {}
 const ADDRESS = /\d+\s+\w+.*\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|ct|court|way|pl|place|ter|terrace|apt|unit|suite)\b|^\[?city\]?,|^[A-Z][a-z]+(?: [A-Z][a-z]+)*,\s*[A-Z]{2}\b|\b\d{5}(?:-\d{4})?\b/i;
 export const safeContact = contact => (contact ?? []).filter(c => !ADDRESS.test(c));
 
+// Jake's Resume layout (github.com/jakegut/resume), shared by the page and the Word file.
+// Every entry is a heading of one or two lines with text on the left and on the right:
+//   education:  **School**            location or dates      job:  **Title**          location or dates
+//               *Degree*              dates if location            *Employer*       dates if location
+//   project:    **Name** | *tech stack or link*                                     dates
+// Each part is [text, { b, i }]. Fields that are not filled in are left out, never made up.
+const GENERIC_ORG = /^(personal project|home lab|personal|self[- ]directed)$/i;
+export function entryHead(entry, kind = entry.kind) {
+  const where = entry.location ?? '';
+  const when = entry.dates ?? entry.status ?? '';
+  if (kind === 'education') return { top: { left: [[entry.school, { b: true }]], right: where || when }, bottom: { left: [[entry.degree, { i: true }]], right: where ? when : '' } };
+  if (kind === 'project') {
+    const name = entry.org && !GENERIC_ORG.test(entry.org) ? `${entry.title}, ${entry.org}` : entry.title;
+    const extra = entry.stack || entry.link;
+    return { top: { left: [[name, { b: true }], ...(extra ? [[' | '], [extra, { i: true }]] : [])], right: when } };
+  }
+  if (!entry.title || !entry.org) return { top: { left: [[entry.title || entry.org, { b: true }]], right: where ? `${where}` : when }, bottom: where && when ? { left: [], right: when } : null };
+  return { top: { left: [[entry.title, { b: true }]], right: where || when }, bottom: { left: [[entry.org, { i: true }]], right: where ? when : '' } };
+}
+
 //   script: the page-filling script, as a URL (served page) or the code itself (saved file).
 export function renderResume(profile, lead, plan, { styles = '/resume.css', script = '/resume-fill.js', report = true } = {}) {
   const css = !styles.includes('{') ? `<link rel="stylesheet" href="${esc(styles)}">` : `<style>${styles}</style>`;
@@ -266,22 +286,25 @@ export function renderResume(profile, lead, plan, { styles = '/resume.css', scri
   ${plan.checks.length || plan.warnings.length ? `<h3>Fix before sending</h3>${list([...plan.warnings, ...plan.checks])}` : ''}
   <p class="hint">${plan.source ? `Rules from <a href="${esc(plan.source)}">Headless Headhunter</a>.` : 'General Headless Headhunter rules; no video for this group yet.'} Save as PDF with Ctrl+P. This box is not printed.</p>
 </aside>`;
-  const education = (profile.education ?? []).map(e =>
-    `<li><span><strong>${esc(e.degree)}</strong>, ${esc(e.school)}</span><span>${esc(e.status)}</span></li>`).join('');
-  const certs = profile.certifications?.length ? `<li><span><strong>Certifications:</strong> ${esc(profile.certifications.join(', '))}</span></li>` : '';
+  const parts = left => left.map(([t, f = {}]) => f.b ? `<strong>${esc(t)}</strong>` : f.i ? `<em>${esc(t)}</em>` : esc(t)).join('');
+  const head = ({ top, bottom }) => `<div class="line top"><span>${parts(top.left)}</span><span>${esc(top.right)}</span></div>`
+    + (bottom ? `<div class="line sub"><span>${parts(bottom.left)}</span><span>${esc(bottom.right)}</span></div>` : '');
+  const education = (profile.education ?? []).map(e => `<div class="entry">${head(entryHead(e, 'education'))}</div>`).join('');
+  const certs = profile.certifications?.length ? `<p class="label"><strong>Certifications:</strong> ${esc(profile.certifications.join(', '))}</p>` : '';
   // Certifications you are working toward: always marked "in progress", never shown as earned.
-  const soon = profile.certificationsInProgress?.length ? `<li><span><strong>In progress:</strong> ${esc(profile.certificationsInProgress.join(', '))}</span></li>` : '';
+  const soon = profile.certificationsInProgress?.length ? `<p class="label"><strong>In progress:</strong> ${esc(profile.certificationsInProgress.join(', '))}</p>` : '';
   const sections = plan.sections.map(({ title, items }) => `<section><h2>${title}</h2>${items.map(({ entry, bullets }) => `
-    <div class="entry"><div class="line"><span><em>${esc(entry.title)}${entry.org ? `${entry.kind === 'job' ? ' at ' : ', '}${esc(entry.org)}` : ''}</em>${entry.link ? ` | ${esc(entry.link)}` : ''}</span><span>${esc(entry.dates)}</span></div>
+    <div class="entry">${head(entryHead(entry))}
     <ul>${bullets.map(b => `<li>${esc(b.text)}</li>`).join('')}</ul></div>`).join('')}</section>`).join('');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(profile.name)} - ${esc(lead.title)} - ${esc(lead.company)}</title>${css}</head>
 <body>${reportHtml}
 <main class="resume">
   <header><h1>${esc(profile.name)}</h1><p>${safeContact(profile.contact).map(esc).join(' | ')}</p></header>
-  <section><h2>Education and Certifications</h2><ul class="plain">${education}${certs}${soon}</ul></section>
+  <section><h2>Education</h2>${education}</section>
+  ${certs || soon ? `<section><h2>Certifications</h2>${certs}${soon}</section>` : ''}
   ${sections}
-  ${profile.skillsSection === true && plan.skills?.length ? `<section><h2>Skills</h2><p>${esc(plan.skills.join(', '))}</p></section>` : ''}
+  ${profile.skillsSection === true && plan.skills?.length ? `<section><h2>Technical Skills</h2><p class="label"><strong>Skills:</strong> ${esc(plan.skills.join(', '))}</p></section>` : ''}
 </main>
 ${script.includes('(') ? `<script>${script}</script>` : `<script src="${esc(script)}"></script>`}</body></html>`;
 }
