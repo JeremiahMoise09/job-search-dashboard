@@ -267,6 +267,8 @@ export function entryHead(entry, kind = entry.kind) {
     return { top: { left: [[name, { b: true }], ...(extra ? [[' | '], [extra, { i: true }]] : [])], right: when } };
   }
   if (!entry.title || !entry.org) return { top: { left: [[entry.title || entry.org, { b: true }]], right: where ? `${where}` : when }, bottom: where && when ? { left: [], right: when } : null };
+  // A long title would push its date onto a line of its own, so the date moves down next to the employer.
+  if (!where && entry.title.length > 55) return { top: { left: [[entry.title, { b: true }]], right: '' }, bottom: { left: [[entry.org, { i: true }]], right: when } };
   return { top: { left: [[entry.title, { b: true }]], right: where || when }, bottom: { left: [[entry.org, { i: true }]], right: where ? when : '' } };
 }
 

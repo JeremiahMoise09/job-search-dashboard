@@ -115,6 +115,9 @@ test('entries use the Jake\'s Resume layout and never make up a missing field', 
   const project = entryHead({ kind: 'project', title: 'Service Desk Lab', org: 'Home lab', link: 'github.com/x/lab', dates: 'Dec 2026' });
   assert.deepEqual(project.top.left.map(([t]) => t), ['Service Desk Lab', ' | ', 'github.com/x/lab']);
   assert.equal(project.bottom, undefined);
+  const tutor = entryHead({ kind: 'job', title: 'Tutor: Linear Algebra, Introduction to Ordinary Differential Equations, Algebra', org: 'University of Miami', dates: 'September 2025 - Present' });
+  assert.equal(tutor.top.right, '');
+  assert.equal(tutor.bottom.right, 'September 2025 - Present');
   const noTitle = entryHead({ kind: 'job', title: '', org: 'IT work for offices', dates: '' });
   assert.deepEqual(noTitle.top.left, [['IT work for offices', { b: true }]]);
 });
