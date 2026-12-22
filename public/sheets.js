@@ -34,12 +34,14 @@ export const COLUMNS = {
 };
 
 // Strong fits first, newest found first inside each group, then closest to home.
-// Unrated jobs sit between strong and stretch. Internships that need a later graduation date go last.
-const score = l => (l.grad_status === 'conflict' ? 10 : 0) + (l.fit === 'strong' ? 0 : l.fit === 'stretch' ? 2 : 1);
+// Unrated jobs sit between strong and stretch. Internships that need a later graduation date go last,
+// and closed jobs go below everything.
+const score = l => (l.status === 'closed' ? 100 : 0) + (l.grad_status === 'conflict' ? 10 : 0) + (l.fit === 'strong' ? 0 : l.fit === 'stretch' ? 2 : 1);
 export const bestFirst = (a, b) => score(a) - score(b) || b.found.localeCompare(a.found)
   || AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || a.id - b.id;
 // Jobs tied to the project I'm building come first on the Jobs sheet.
-const projectFirst = (a, b) => Boolean(b.project) - Boolean(a.project) || bestFirst(a, b);
+const pinned = l => Boolean(l.project) && l.status !== 'closed';
+const projectFirst = (a, b) => pinned(b) - pinned(a) || bestFirst(a, b);
 const followUpFirst = (a, b) => (a.follow_up_on || '9999').localeCompare(b.follow_up_on || '9999') || bestFirst(a, b);
 
 export const SHEETS = [

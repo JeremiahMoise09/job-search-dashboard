@@ -175,4 +175,6 @@ test('strong fits come first, newest first; stretch below, newest first; later g
   const jobs = SHEETS.find(s => s.id === 'jobs');
   const asJobs = leads.slice(0, 3).map(l => ({ ...l, kind: 'job', project: l.id === 2 ? 'Lab' : '' }));
   assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [2, 3, 1]); // my project's jobs stay on top
+  asJobs.find(l => l.id === 2).status = 'closed';
+  assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [3, 1, 2]); // closed ones drop to the bottom, even project jobs
 });
