@@ -95,16 +95,6 @@ Any tool can add leads by saving a file like this in the inbox folder:
 }
 ```
 
-## What I learned
-
-The first version of this worked, but it wasn't how I pictured it. I wanted something that opens in order like Excel, so I had it changed into a spreadsheet with its own icon on my desktop. Next time I would decide how I want to use an app before building it.
-
-I also learned that the same job gets posted in a lot of places. The company name isn't always written the same way either, so the app compares the company, job title and city to find the repeats.
-
-In addition, the fine print matters. I graduate in spring 2027, and some summer 2027 internships only take students who graduate later. I can't use those, so the app hides them unless I ask to see them.
-
-Also, an AI step can stop working when the credits run out. It happened to me while testing, so the internship workflow still sends my jobs without the AI.
-
 ## How it was made
 
 I planned this around my own job search and built it with help from Claude Code.
