@@ -158,3 +158,21 @@ test('the API works and only answers to this PC', async () => {
     assert.equal((await call('POST', '/api/leads', job, { 'Content-Type': 'text/plain' })).status, 400);
   } finally { app.close(); s.close(); rmSync(folder, { recursive: true }); }
 });
+
+test('strong fits come first, newest first; stretch below, newest first; later graduation last', async () => {
+  const { SHEETS } = await import('../public/sheets.js');
+  const lead = (id, fit, found, extra = {}) => ({ id, kind: 'internship', fit, found, area: 'Out of state', grad_status: '', ...extra });
+  const leads = [
+    lead(1, 'stretch', '2026-12-20', { area: 'South Florida' }),
+    lead(2, 'strong', '2026-12-10', { area: 'South Florida' }),
+    lead(3, 'strong', '2026-12-20'),
+    lead(4, '', '2026-12-25'),
+    lead(5, 'stretch', '2026-12-25'),
+    lead(6, 'strong', '2026-12-30', { grad_status: 'conflict' }),
+  ];
+  const internships = SHEETS.find(s => s.id === 'internships');
+  assert.deepEqual([...leads].sort(internships.order).map(l => l.id), [3, 2, 4, 5, 1, 6]);
+  const jobs = SHEETS.find(s => s.id === 'jobs');
+  const asJobs = leads.slice(0, 3).map(l => ({ ...l, kind: 'job', project: l.id === 2 ? 'Lab' : '' }));
+  assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [2, 3, 1]); // my project's jobs stay on top
+});
