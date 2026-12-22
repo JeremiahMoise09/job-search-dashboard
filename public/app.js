@@ -469,7 +469,7 @@ async function load(announce) {
 $('undo').onclick = undo;
 $('refresh').onclick = () => load(true);
 $('toggle-detail').onclick = () => showDetail($('detail').hidden);
-$('project-count').onclick = () => openSheet(SHEETS[0]); // highlighted jobs are at the top
+$('project-count').onclick = () => openSheet(SHEETS[0]);
 $('due').onclick = () => openSheet(SHEETS.find(s => s.id === 'mine'));
 $('excel').onclick = async () => {
   $('excel').disabled = true;

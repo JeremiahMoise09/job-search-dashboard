@@ -173,8 +173,8 @@ test('strong fits come first, newest first; stretch below, newest first; later g
   const internships = SHEETS.find(s => s.id === 'internships');
   assert.deepEqual([...leads].sort(internships.order).map(l => l.id), [3, 2, 4, 5, 1, 6]);
   const jobs = SHEETS.find(s => s.id === 'jobs');
-  const asJobs = leads.slice(0, 3).map(l => ({ ...l, kind: 'job', project: l.id === 2 ? 'Lab' : '' }));
-  assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [2, 3, 1]); // my project's jobs stay on top
-  asJobs.find(l => l.id === 2).status = 'closed';
-  assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [3, 1, 2]); // closed ones drop to the bottom, even project jobs
+  const asJobs = leads.slice(0, 3).map(l => ({ ...l, kind: 'job', project: l.id === 1 ? 'Lab' : '' }));
+  assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [3, 2, 1]); // project jobs are not pinned
+  asJobs.find(l => l.id === 3).status = 'closed';
+  assert.deepEqual(asJobs.sort(jobs.order).map(l => l.id), [2, 1, 3]); // closed ones drop to the bottom
 });

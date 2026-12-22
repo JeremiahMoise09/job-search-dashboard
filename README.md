@@ -16,7 +16,7 @@ I have n8n workflows that email me jobs every morning. The emails pile up, and t
 - **Removes repeats.** The same job from two websites shows up once.
 - **Works like a spreadsheet.** Sheets for jobs, internships and my applications. I can type in cells, sort, filter, resize columns and undo.
 - **Opens in Excel.** One button makes a real .xlsx file with filters, links, dates and a summary sheet. It is a copy, so changes made in Excel don't come back to the app.
-- **Highlights jobs for my current project.** I plan my portfolio projects from real job postings. Those jobs turn green and go to the top with how far along the project is, that way I know what to apply to when it's done.
+- **Highlights jobs for my current project.** I plan my portfolio projects from real job postings. Those jobs turn green and show how far along the project is, so I know what to apply to when it's done. The lists put strong fits first, newest first.
 - **Tracks each status.** New, To apply, Applied, Interview, Offer and Closed.
 - **Reminds me to follow up.** Marking a job as applied sets a follow-up for one week later.
 - **Flags graduation dates.** Internships that need a later graduation date are hidden until I ask for them.

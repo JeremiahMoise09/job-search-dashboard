@@ -39,14 +39,11 @@ export const COLUMNS = {
 const score = l => (l.status === 'closed' ? 100 : 0) + (l.grad_status === 'conflict' ? 10 : 0) + (l.fit === 'strong' ? 0 : l.fit === 'stretch' ? 2 : 1);
 export const bestFirst = (a, b) => score(a) - score(b) || b.found.localeCompare(a.found)
   || AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || a.id - b.id;
-// Jobs tied to the project I'm building come first on the Jobs sheet.
-const pinned = l => Boolean(l.project) && l.status !== 'closed';
-const projectFirst = (a, b) => pinned(b) - pinned(a) || bestFirst(a, b);
 const followUpFirst = (a, b) => (a.follow_up_on || '9999').localeCompare(b.follow_up_on || '9999') || bestFirst(a, b);
 
 export const SHEETS = [
   {
-    id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: projectFirst,
+    id: 'jobs', name: 'Jobs', has: l => l.kind === 'job', order: bestFirst,
     columns: ['status', 'title', 'company', 'deadline', 'location', 'project', 'fit', 'pay', 'requirements', 'url', 'applied_on', 'follow_up_on', 'notes', 'field', 'size', 'area', 'found', 'resume_group'],
   },
   {
