@@ -108,6 +108,8 @@ export function familyFor(lead) {
   return named('Help desk');
 }
 export const groupOf = lead => familyFor(lead).group;
+// An entry can list resume groups it stays off, like "skipFor": ["Software engineer intern"].
+export const usedFor = (entry, lead) => !(entry.skipFor ?? []).includes(groupOf(lead));
 
 export function keywordsIn(text) {
   const found = new Set(TERMS.filter(t => t.re.test(text ?? '')).map(t => t.name));
@@ -153,7 +155,7 @@ export function planResume(profile, lead, { project = '', keepAll = false } = {}
   if (profile.education?.length) have.add('Degree');
   if (profile.certifications?.length) { have.add('Certifications'); for (const k of keywordsIn(profile.certifications.join(' '))) have.add(k); }
 
-  const entries = (profile.entries ?? []).filter(entry => {
+  const entries = (profile.entries ?? []).filter(entry => usedFor(entry, lead)).filter(entry => {
     if (entry.draft) warnings.push(`"${entry.title} at ${entry.org}" is left out until you finish it (it is marked draft).`);
     return !entry.draft;
   });

@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { familyFor, planResume, GROUPS } from './resume.js';
+import { familyFor, planResume, GROUPS, usedFor } from './resume.js';
 import { loadVideos, matchTips } from './video-tips.js';
 
 // Real certification names Claude may list as "in progress". It must pick from these, so it can't make one up.
@@ -173,6 +173,7 @@ export function reviewAnswer(answer, plan, facts) {
 //   An answer is reused only when everything sent to Claude is the same (job, facts, notes, model).
 export async function aiPlan({ profile, base, lead, project, client, videos = loadVideos(), cacheDir }) {
   const facts = mergeFacts(profile, base);
+  facts.entries = facts.entries.filter(entry => usedFor(entry, lead));
   const family = familyFor(lead);
   const before = planResume(facts, lead, { project });
   facts.planned = before.added;

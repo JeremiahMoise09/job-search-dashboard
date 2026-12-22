@@ -129,3 +129,14 @@ test('a skill label is caught even with other words before it', () => {
   assert.ok(!label('Used Python to parse logs.'));
   assert.ok(!label('Used Active Directory to reset accounts.'));
 });
+
+test('an entry with skipFor stays off resumes for those groups only', () => {
+  const profile = { entries: [
+    { kind: 'job', title: 'Freight Associate', org: 'Store', dates: '2026', skipFor: ['Software engineer intern'], bullets: ['Unloaded trucks with the team.'] },
+    { kind: 'project', title: 'Lab', org: 'Home lab', dates: '2026', bullets: ['Built a Node.js app with Active Directory.'] },
+  ] };
+  const swe = { title: 'Software Engineer Intern', company: 'Acme', field: 'Software / Tech' };
+  assert.equal(groupOf(swe), 'Software engineer intern');
+  assert.ok(!JSON.stringify(planResume(profile, swe)).includes('Freight Associate'));
+  assert.ok(JSON.stringify(planResume(profile, helpDesk)).includes('Freight Associate'));
+});
